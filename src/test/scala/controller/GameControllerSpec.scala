@@ -1,11 +1,12 @@
+
 package controller
 
-
-import controller.GameController
-import model.{Card, Deck, Game, Player,AttackState,DefendState}
+import model.{AttackState, Card, Deck, DefendState, Game, Player}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import util.Observer
+
+import java.io.ByteArrayOutputStream
 
 class GameControllerSpec extends AnyWordSpec with Matchers {
 
@@ -186,6 +187,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
       game.defendingCard shouldBe None
       game.state shouldBe a[AttackState]
     }
+
     "undo the last played card" in {
       val game = createGame()
       val controller = new GameController(game)
@@ -203,6 +205,20 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
       game.attackingCard shouldBe None
       game.state shouldBe a[AttackState]
     }
+
+    "redo the last undone card" in {
+      val game = createGame()
+      val controller = new GameController(game)
+
+      controller.processPlayingCard(0)
+      controller.undo()
+      controller.redo()
+
+      game.player1.getHand.size shouldBe 2
+      game.attackingCard shouldBe Some(Card(7, "♥"))
+      game.state shouldBe a[DefendState]
+    }
+
     "print an error message for an invalid card" in {
       val game = createGame()
       val controller = new GameController(game)
@@ -213,9 +229,48 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
         controller.processPlayingCard(100)
       }
 
-      output.toString("UTF-8") should include(
-        "Cannot play card: Card not found"
-      )
+      output.toString("UTF-8") should include("Cannot play card")
+    }
+    "should handle undo failure" in {
+      val game = Game.startGame()
+      val controller = new GameController(game)
+
+      controller.processPlayingCard(0)
+
+      controller.add(new Observer {
+        override def update(): Unit = {
+          throw new RuntimeException()
+        }
+      })
+
+      controller.undo()
+    }
+    "should handle redo failure" in {
+      val game = Game.startGame()
+      val controller = new GameController(game)
+
+      controller.processPlayingCard(0)
+      controller.undo()
+
+      controller.add(new Observer {
+        override def update(): Unit = {
+          throw new RuntimeException()
+        }
+      })
+
+      controller.redo()
+    }
+    "should handle playing card failure" in {
+      val controller = new GameController(null)
+
+      val output = new ByteArrayOutputStream()
+      Console.withOut(output) {
+        val result = controller.processPlayingCard(0)
+        result shouldBe None
+      }
+
+      output.toString("UTF-8") should include("Something went wrong")
     }
   }
 }
+

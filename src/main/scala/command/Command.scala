@@ -2,6 +2,6 @@ package command
 import scala.util.Try
 
 trait Command {
-  def execute(): Try[Unit]
+  def execute(): Option[Unit]
   def undo(): Unit
 }

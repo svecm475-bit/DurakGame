@@ -1,30 +1,48 @@
 package controller
 
-import command.{Invoker, PlayCardCommand}
+import command.{PlayCardCommand, UndoMechanism}
 import model.{Card, Game}
 import util.Observable
 
-import scala.util.{Failure, Success}
+import scala.util.{Failure, Success, Try}
 
 class GameController (game: Game) extends Observable{
-  private val invoker = new Invoker()
+  private val undoMechanism = new UndoMechanism()
   def processPlayingCard(index: Int): Option[Card] = {
     val command = new PlayCardCommand(game, index)
 
-    invoker.doStep(command) match {
-      case Success(_) =>
+    Try(undoMechanism.doStep(command)) match {
+      case Success(Some(_)) =>
         notifyObservers()
         command.getPlayedCard
+      case Success(None) =>
+        println("Cannot play card")
+        None
 
-      case Failure(error) =>
-        println(s"Cannot play card: ${error.getMessage}")
+      case Failure(_) =>
+        println("Something went wrong")
         None
     }
   }
 
   def undo(): Unit = {
-    invoker.undoStep()
-    notifyObservers()
+    Try {
+      undoMechanism.undoStep()
+      notifyObservers()
+    } match {
+      case Success(_) => ()
+      case Failure(_) => println("Undo failed")
+    }
+  }
+
+  def redo(): Unit = {
+    Try {
+      undoMechanism.redoStep()
+      notifyObservers()
+    } match {
+      case Success(_) => ()
+      case Failure(_) => println("Redo failed")
+    }
   }
 
   def getPlayerHand: List[Card] = {

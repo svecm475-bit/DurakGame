@@ -63,7 +63,7 @@ class TUISpec extends AnyWordSpec with Matchers {
       result should include("Attack:")
       result should include("Defend:")
       result should include("\u001b[H\u001b[2J")
-      result should include("[0] show cards\n[1] play card\n[2] undo last move\n")
+      result should include("[0] show cards\n[1] play card\n[2] undo last move\n[3] redo last move\n")
       result should include(game.trumpCard.toString)
     }
 
@@ -180,6 +180,26 @@ class TUISpec extends AnyWordSpec with Matchers {
       game.player1.getHand shouldBe originalHand
       game.attackingCard shouldBe None
       game.state shouldBe a[AttackState]
+    }
+    "redo a move when user enters redo" in {
+      val (game,_, tui) = createTUI()
+      val playedCard = game.player1.getHand.head
+
+      runCommands(tui, "1\n0\nundo\nredo\nexit\n")
+
+      game.player1.getHand.size shouldBe 5
+      game.attackingCard shouldBe Some(playedCard)
+      game.state shouldBe a[DefendState]
+    }
+    "redo a last move when user enters 3" in{
+      val (game, _, tui) = createTUI()
+      val playedCard = game.player1.getHand.head
+
+      runCommands(tui, "1\n0\nundo\nredo\nexit\n")
+
+      game.player1.getHand.size shouldBe 5
+      game.attackingCard shouldBe Some(playedCard)
+      game.state shouldBe a[DefendState]
     }
 
   }

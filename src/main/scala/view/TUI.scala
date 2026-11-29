@@ -18,7 +18,7 @@ class TUI(val controller: GameController) extends Observer{
       defendingCard = controller.getDefendingCard,
       playerHand = controller.getPlayerHand
     ))
-    println("[0] show cards\n[1] play card\n[2] undo last move\n")
+    println("[0] show cards\n[1] play card\n[2] undo last move\n[3] redo last move\n")
   }
   
   def gameLoop(): Unit =
@@ -37,6 +37,8 @@ class TUI(val controller: GameController) extends Observer{
         controller.processPlayingCard(index)
       case "undo" | "2" =>
         controller.undo()
+      case "redo" | "3" =>
+        controller.redo()
       case _ =>
         println("Unknown command")
     }
