@@ -34,7 +34,13 @@ class TUI(val controller: GameController) extends Observer{
       case "play" | "1" =>
         println("Choose index of the card you want to play:")
         val index = readLine().toInt
-        controller.processPlayingCard(index)
+        val playedCard = controller.processPlayingCard(index)
+        // Bot makes its move after the player's move
+        playedCard match {
+          case Some(_) => controller.processBotMove()
+          case None => ()
+
+        }
       case "undo" | "2" =>
         controller.undo()
       case "redo" | "3" =>

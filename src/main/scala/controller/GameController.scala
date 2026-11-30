@@ -1,12 +1,13 @@
 package controller
 
 import command.{PlayCardCommand, UndoMechanism}
-import model.{Card, Game}
+import model.{Card, Game,BotStrategy,EasyStrategy}
 import util.Observable
 
 import scala.util.{Failure, Success, Try}
 
-class GameController (game: Game) extends Observable{
+class GameController (game: Game,
+                      botStrategy: BotStrategy = new EasyStrategy) extends Observable{
   private val undoMechanism = new UndoMechanism()
   def processPlayingCard(index: Int): Option[Card] = {
     val command = new PlayCardCommand(game, index)
@@ -43,6 +44,46 @@ class GameController (game: Game) extends Observable{
       case Success(_) => ()
       case Failure(_) => println("Redo failed")
     }
+  }
+  def processBotMove(): Unit = {
+    // Get the player whose turn it is
+    val currentPlayer = game.state.currentPlayer(game)
+    currentPlayer match {
+      // Check if it is the bot's turn
+      case Some(player) if player == game.player2 =>
+        // Check if the bot is defending
+        val isDefending = game.attackingCard.isDefined
+        // Let the bot strategy choose a card
+        val botCard = botStrategy.chooseCard(
+          player.getHand,
+          game.attackingCard,
+          game.trumpCard.suit
+        )
+        botCard match {
+          // If a card was chosen, find its index
+          case Some(card) =>
+            val index = game.player2.getHand.indexOf(card)
+            val result = processPlayingCard(index)
+            result match {
+              case Some(_) =>
+                // Finish the round after a successful defense
+                if(isDefending) {
+                  finishRound(true)
+                  // Let the bot attack if it is its turn again
+                  processBotMove()
+                }
+              case None => ()
+            }
+          // If the bot cannot defend, it takes the cards
+          case None =>
+            if(isDefending) {
+              finishRound(false)
+            }
+        }
+      // Do nothing if it is not the bot's turn
+      case _ => ()
+    }
+
   }
 
   def getPlayerHand: List[Card] = {
