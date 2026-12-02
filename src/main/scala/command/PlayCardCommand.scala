@@ -1,6 +1,6 @@
 package command
 
-import model.{Game, GameBackup, Card}
+import model.{Game, GameBackup, Card, DefendState}
 import scala.util.{Try, Success, Failure}
 
 class PlayCardCommand(game: Game, index: Int) extends Command{
@@ -11,6 +11,18 @@ class PlayCardCommand(game: Game, index: Int) extends Command{
     val player = game.state.currentPlayer(game)
       player match {
         case Some(player) =>
+          val selectedCard = player.getHand.lift(index)
+
+          if (game.state.isInstanceOf[DefendState]) {
+            val validDefense = for {
+              attack <- game.attackingCard
+              defense <- selectedCard
+            } yield defense.canBeat(attack, game.trumpCard.suit)
+
+            if (!validDefense.contains(true)) {
+              return None
+            }
+          }
           val savedGame = game.createBackup()
           val card = player.playCard(index)
           card match {
@@ -23,7 +35,6 @@ class PlayCardCommand(game: Game, index: Int) extends Command{
           }
         case None => None
       }
-    
   }
 
   override def undo(): Unit = {

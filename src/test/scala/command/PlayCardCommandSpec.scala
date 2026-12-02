@@ -110,5 +110,23 @@ class PlayCardCommandSpec extends AnyWordSpec with Matchers {
       command.getPlayedCard shouldBe None
       game.attackingCard shouldBe None
     }
+    "reject a card that cannot beat the attacking card" in {
+      val game = Game.startGame()
+
+      game.state = new DefendState()
+      game.attackingCard = Some(Card(10, "♥"))
+
+      val weakCard = Card(7, "♥")
+      game.defender.hand = List(weakCard)
+
+      val command = new PlayCardCommand(game, 0)
+
+      command.execute() shouldBe None
+
+      game.defender.getHand shouldBe List(weakCard)
+      game.attackingCard shouldBe Some(Card(10, "♥"))
+      game.defendingCard shouldBe None
+      game.state shouldBe a[DefendState]
+    }
   }
 }

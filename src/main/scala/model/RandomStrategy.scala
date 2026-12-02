@@ -11,6 +11,6 @@ class RandomStrategy extends BotStrategy {
       case Some(card) => hand.filter(_.canBeat(card,trumpSuit))
       case None => hand
     }
-    Random.shuffle(hand).headOption
+    Random.shuffle(possibleCards).headOption
   }
 }

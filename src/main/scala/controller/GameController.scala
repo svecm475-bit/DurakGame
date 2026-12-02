@@ -1,7 +1,7 @@
 package controller
 
 import command.{PlayCardCommand, UndoMechanism}
-import model.{Card, Game,BotStrategy,EasyStrategy}
+import model.{Card, Game, BotStrategy, EasyStrategy, DefendState}
 import util.Observable
 
 import scala.util.{Failure, Success, Try}
@@ -10,10 +10,16 @@ class GameController (game: Game,
                       botStrategy: BotStrategy = new EasyStrategy) extends Observable{
   private val undoMechanism = new UndoMechanism()
   def processPlayingCard(index: Int): Option[Card] = {
+    val isHumanDefending =
+      game.state.isInstanceOf[DefendState] &&
+        game.defender == game.player1
     val command = new PlayCardCommand(game, index)
 
     Try(undoMechanism.doStep(command)) match {
       case Success(Some(_)) =>
+        if (isHumanDefending) {
+          game.finishRound(true)
+        }
         notifyObservers()
         command.getPlayedCard
       case Success(None) =>
@@ -52,11 +58,11 @@ class GameController (game: Game,
       // Check if it is the bot's turn
       case Some(player) if player == game.player2 =>
         // Check if the bot is defending
-        val isDefending = game.attackingCard.isDefined
+        val isDefending = game.state.isInstanceOf[DefendState]
         // Let the bot strategy choose a card
         val botCard = botStrategy.chooseCard(
           player.getHand,
-          game.attackingCard,
+          if (isDefending) game.attackingCard else None,
           game.trumpCard.suit
         )
         botCard match {
@@ -69,8 +75,6 @@ class GameController (game: Game,
                 // Finish the round after a successful defense
                 if(isDefending) {
                   finishRound(true)
-                  // Let the bot attack if it is its turn again
-                  processBotMove()
                 }
               case None => ()
             }

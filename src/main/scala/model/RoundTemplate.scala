@@ -6,8 +6,8 @@ abstract class RoundTemplate {
     game.changeState(RoundFinished)
     processCards(game)
     drawCards(game)
-    startNextRound(game)
     updateRoles(game)
+    startNextRound(game)
   }
 
   protected def processCards(game: Game): Unit
