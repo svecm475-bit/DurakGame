@@ -1,7 +1,7 @@
 package controller
 
 import command.{PlayCardCommand, UndoMechanism}
-import model.{Card, Game, BotStrategy, EasyStrategy, DefendState}
+import model.{AttackState, BotStrategy, Card, DefendState, EasyStrategy, Game}
 import util.Observable
 
 import scala.util.{Failure, Success, Try}
@@ -125,7 +125,20 @@ class GameController (game: Game,
       false
     }
   }
-
+  def pass(): Boolean = {
+    if(
+      game.state.isInstanceOf[AttackState] &&
+        game.attacker == game.player1 &&
+        game.table.nonEmpty && game.allCardsDefended)
+      {
+        game.finishRound(true)
+        notifyObservers()
+        true
+      } else {
+      false
+    }
+  }
+  
   def isHumanTurn: Boolean = {
     game.state.currentPlayer(game).contains(game.player1)
   }

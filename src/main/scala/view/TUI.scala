@@ -19,7 +19,7 @@ class TUI(val controller: GameController) extends Observer{
       playerHand = controller.getPlayerHand
     ))
     println(controller.getTurnMessage)
-    println("[0] show cards\n[1] play card\n[2] undo last move\n[3] redo last move\n")
+    println("[0] show cards\n[1] play card\n[2] undo last move\n[3] redo last move\n[4] take cards\n[5] pass\n")
   }
   
   def gameLoop(): Unit =
@@ -50,6 +50,21 @@ class TUI(val controller: GameController) extends Observer{
         controller.undo()
       case "redo" | "3" =>
         controller.redo()
+      case "take" | "4" =>
+        val success = controller.takeCards()
+
+        if (success){
+          controller.processBotMove()
+        } else {
+          println("You cannot take cards now")
+        }
+      case "pass" | "5" =>
+        val success = controller.pass()
+        if(success){
+          controller.processBotMove()
+        } else {
+          println("You cannot pass now")
+        }
       case _ =>
         println("Unknown command")
     }

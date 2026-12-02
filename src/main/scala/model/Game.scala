@@ -63,6 +63,19 @@ class Game(val player1: Player,
     defendingCard = backup.defendingCard
     table = backup.table
   }
+  def allCardsDefended: Boolean = {
+    // Assume that all attacking cards are defended
+    var allDefended = true
+    // Check every pair of cards on the table
+    for (pair <- table) {
+      // Get the defending card from the pair
+      if (pair._2.isEmpty){
+        // If there is no defending card, not all cards are defended
+        allDefended = false
+      }
+    }
+    allDefended
+  }
 }
 
 object Game {
