@@ -8,4 +8,5 @@ case class GameBackup (player1Hand: List[Card],
                   defender: Player,
                   state: GameState,
                   attackingCard: Option[Card],
-                  defendingCard: Option[Card])
+                  defendingCard: Option[Card],
+                  table: List[(Card, Option[Card])])

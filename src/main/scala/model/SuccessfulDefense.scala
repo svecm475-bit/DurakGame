@@ -2,13 +2,11 @@ package model
 
 class SuccessfulDefense extends RoundTemplate {
   override protected def processCards(game: Game): Unit = {
-    game.attackingCard.foreach { card =>
-      game.discardPile = game.discardPile :+ card
+    val cards = game.table.flatMap { case (attack, defense) =>
+      attack :: defense.toList
     }
 
-    game.defendingCard.foreach { card =>
-      game.discardPile = game.discardPile :+ card
-    }
+    game.discardPile = game.discardPile ++ cards
   }
 
   override protected def updateRoles(game: Game): Unit = {

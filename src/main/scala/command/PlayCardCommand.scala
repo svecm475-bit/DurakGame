@@ -1,6 +1,6 @@
 package command
 
-import model.{Game, GameBackup, Card, DefendState}
+import model.{Game, GameBackup, Card, DefendState, AttackState}
 import scala.util.{Try, Success, Failure}
 
 class PlayCardCommand(game: Game, index: Int) extends Command{
@@ -12,10 +12,17 @@ class PlayCardCommand(game: Game, index: Int) extends Command{
       player match {
         case Some(player) =>
           val selectedCard = player.getHand.lift(index)
+          if (game.state.isInstanceOf[AttackState]) {
+            if (!selectedCard.exists(game.canAttack)) {
+              return None
+            }
+          }
 
           if (game.state.isInstanceOf[DefendState]) {
             val validDefense = for {
-              attack <- game.attackingCard
+              attack <- game.table.collectFirst {
+                case (attack, None) => attack
+              }
               defense <- selectedCard
             } yield defense.canBeat(attack, game.trumpCard.suit)
 

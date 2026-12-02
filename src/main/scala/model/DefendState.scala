@@ -8,8 +8,19 @@ class DefendState extends GameState {
       case _ => this
     }
   override def playCard(game: Game, card: Card): Unit = {
-    game.defendingCard = Some(card)
-    game.changeState(CardDefended)
+    val index = game.table.indexWhere(_._2.isEmpty)
+
+    if (index >= 0) {
+      val attackCard = game.table(index)._1
+
+      game.table = game.table.updated(
+        index,
+        (attackCard, Some(card))
+      )
+
+      game.defendingCard = Some(card)
+      game.changeState(CardDefended)
+    }
   }
 
   override def currentPlayer(game: Game): Option[Player] = {

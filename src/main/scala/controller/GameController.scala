@@ -9,7 +9,7 @@ import scala.util.{Failure, Success, Try}
 class GameController (game: Game,
                       botStrategy: BotStrategy = new EasyStrategy) extends Observable{
   private val undoMechanism = new UndoMechanism()
-  def processPlayingCard(index: Int): Option[Card] = {
+  private def executeCardMove(index: Int): Option[Card] = {
     val isHumanDefending =
       game.state.isInstanceOf[DefendState] &&
         game.defender == game.player1
@@ -17,9 +17,6 @@ class GameController (game: Game,
 
     Try(undoMechanism.doStep(command)) match {
       case Success(Some(_)) =>
-        if (isHumanDefending) {
-          game.finishRound(true)
-        }
         notifyObservers()
         command.getPlayedCard
       case Success(None) =>
@@ -29,6 +26,15 @@ class GameController (game: Game,
       case Failure(_) =>
         println("Something went wrong")
         None
+    }
+  }
+
+  def processPlayingCard(index: Int): Option[Card] = {
+    if (isHumanTurn) {
+      executeCardMove(index)
+    } else {
+      println("It's the bot's turn!")
+      None
     }
   }
 
@@ -69,13 +75,10 @@ class GameController (game: Game,
           // If a card was chosen, find its index
           case Some(card) =>
             val index = game.player2.getHand.indexOf(card)
-            val result = processPlayingCard(index)
+            val result = executeCardMove(index)
             result match {
               case Some(_) =>
-                // Finish the round after a successful defense
-                if(isDefending) {
-                  finishRound(true)
-                }
+                ()
               case None => ()
             }
           // If the bot cannot defend, it takes the cards
@@ -88,6 +91,43 @@ class GameController (game: Game,
       case _ => ()
     }
 
+  }
+
+  def debugPlayers(): Unit = {
+    println(s"Human hand: ${game.player1.getHand}")
+    println(s"Bot hand: ${game.player2.getHand}")
+    println(s"Current player is human: $isHumanTurn")
+    println(s"Attacker is human: ${game.attacker == game.player1}")
+  }
+
+  def getTurnMessage: String = {
+    if (game.state.currentPlayer(game).contains(game.player1)) {
+      if (game.state.isInstanceOf[DefendState])
+        "YOUR TURN: DEFEND"
+      else
+        "YOUR TURN: ATTACK"
+    } else {
+      "BOT'S TURN"
+    }
+  }
+
+  def takeCards(): Boolean = {
+    val isHumanDefending =
+      game.state.isInstanceOf[DefendState] &&
+        game.defender == game.player1 &&
+        game.attackingCard.isDefined
+
+    if (isHumanDefending) {
+      game.finishRound(false)
+      notifyObservers()
+      true
+    } else {
+      false
+    }
+  }
+
+  def isHumanTurn: Boolean = {
+    game.state.currentPlayer(game).contains(game.player1)
   }
 
   def getPlayerHand: List[Card] = {

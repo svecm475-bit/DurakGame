@@ -327,11 +327,92 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
       game.discardPile should contain(attackCard)
       game.discardPile should contain(defendCard)
 
+      game.attackingCard should not be empty
+      game.defendingCard shouldBe None
+      game.attacker shouldBe game.player2
+      game.state shouldBe a[DefendState]
+    }
+    "bot should take cards when it cannot defend" in {
+      val game = createGame()
+      val controller = new GameController(game)
+
+      val attackCard = Card(14, "♥")
+
+      game.player1.hand = List(attackCard)
+      game.player2.hand = List(Card(6, "♥"), Card(8, "♥"))
+
+      game.attacker = game.player1
+      game.defender = game.player2
+      game.state = new AttackState()
+
+      controller.processPlayingCard(0) shouldBe Some(attackCard)
+
+      game.state shouldBe a[DefendState]
+
+      controller.processBotMove()
+
+      game.player2.getHand should contain(attackCard)
+
       game.attackingCard shouldBe None
       game.defendingCard shouldBe None
 
-      game.attacker shouldBe game.player2
+      game.attacker shouldBe game.player1
+      game.defender shouldBe game.player2
+
       game.state shouldBe a[AttackState]
+    }
+    "bot should attack after successfully defending" in {
+      val game = createGame()
+      val controller = new GameController(game)
+
+      val attackCard = Card(7, "♥")
+      val defendCard = Card(10, "♥")
+      val nextAttack = Card(8, "♠")
+
+      game.player1.hand = List(attackCard)
+      game.player2.hand = List(defendCard, nextAttack)
+
+      game.attacker = game.player1
+      game.defender = game.player2
+      game.state = new AttackState()
+
+      controller.processPlayingCard(0) shouldBe Some(attackCard)
+      controller.processBotMove()
+
+      game.discardPile should contain(attackCard)
+      game.discardPile should contain(defendCard)
+
+      game.attacker shouldBe game.player2
+      game.defender shouldBe game.player1
+
+      game.attackingCard shouldBe Some(nextAttack)
+      game.state shouldBe a[DefendState]
+    }
+    "human should attack again after bot takes cards" in {
+      val game = createGame()
+      val controller = new GameController(game)
+
+      val firstAttack = Card(14, "♥")
+      val secondAttack = Card(9, "♣")
+
+      game.player1.hand = List(firstAttack, secondAttack)
+      game.player2.hand = List(Card(6, "♥"), Card(8, "♥"))
+
+      game.attacker = game.player1
+      game.defender = game.player2
+      game.state = new AttackState()
+
+      controller.processPlayingCard(0) shouldBe Some(firstAttack)
+      controller.processBotMove()
+
+      game.player2.getHand should contain(firstAttack)
+      game.attacker shouldBe game.player1
+      game.state shouldBe a[AttackState]
+
+      controller.processPlayingCard(0) shouldBe Some(secondAttack)
+
+      game.attackingCard shouldBe Some(secondAttack)
+      game.state shouldBe a[DefendState]
     }
   }
 }

@@ -10,7 +10,9 @@ class AttackState extends GameState {
   }
 
   override def playCard(game: Game, card: Card): Unit = {
+    game.table = game.table :+ (card, None)
     game.attackingCard = Some(card)
+    game.defendingCard = None
     game.changeState(CardAttacked)
   }
 

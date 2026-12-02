@@ -9,6 +9,7 @@ class Game(val player1: Player,
           ) {
   var state : GameState = new AttackState()
   var discardPile: List[Card] = List.empty[Card]
+  var table: List[(Card, Option[Card])] = List.empty
   var attacker : Player = player1
   var defender : Player = player2
 
@@ -25,6 +26,17 @@ class Game(val player1: Player,
 
     round.finishRound(this)
   }
+  def canAttack(card: Card): Boolean = {
+    if (table.isEmpty) {
+      true
+    } else {
+      val ranksOnTable = table.flatMap { case (attack, defense) =>
+        attack.rank :: defense.toList.map(_.rank)
+      }
+
+      ranksOnTable.contains(card.rank)
+    }
+  }
   def createBackup(): GameBackup = {
     GameBackup(
       player1Hand = player1.getHand,
@@ -35,7 +47,8 @@ class Game(val player1: Player,
       defender = defender,
       state = state,
       attackingCard = attackingCard,
-      defendingCard = defendingCard
+      defendingCard = defendingCard,
+      table = table
     )
   }
   def restoreBackup(backup: GameBackup): Unit = {
@@ -48,6 +61,7 @@ class Game(val player1: Player,
     state = backup.state
     attackingCard = backup.attackingCard
     defendingCard = backup.defendingCard
+    table = backup.table
   }
 }
 

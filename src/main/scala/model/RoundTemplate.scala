@@ -18,6 +18,7 @@ abstract class RoundTemplate {
   }
 
   private def startNextRound(game: Game): Unit = {
+    game.table = List.empty
     game.attackingCard = None
     game.defendingCard = None
     game.changeState(RoundStarted)
