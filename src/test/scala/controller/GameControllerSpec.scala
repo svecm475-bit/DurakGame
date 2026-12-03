@@ -29,7 +29,124 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
     new Game(player1, player2, deck, trumpCard)
   }
 
+  private def captureOutput(action: => Unit): String = {
+    val output = new ByteArrayOutputStream()
+    Console.withOut(output)(action)
+    output.toString("UTF-8")
+  }
+
   "GameController" should {
+
+    "report whose turn it is and reject the human playing or taking on the bot's turn" in {
+      val game = createGame()
+      val controller = new GameController(game)
+      controller.getTurnMessage shouldBe "YOUR TURN: ATTACK"
+      controller.processPlayingCard(0) shouldBe Some(Card(7, "♥"))
+      val botTurn = game.createBackup()
+
+      controller.getTurnMessage shouldBe "BOT'S TURN"
+      captureOutput {
+        controller.processPlayingCard(0) shouldBe None
+      } should include("It's the bot's turn!")
+      controller.takeCards() shouldBe false
+      game.createBackup() shouldBe botTurn
+
+      game.attacker = game.player2
+      game.defender = game.player1
+      controller.getTurnMessage shouldBe "YOUR TURN: DEFEND"
+    }
+
+    "show the actual hands and roles in the diagnostic output" in {
+      val game = createGame()
+      val controller = new GameController(game)
+      captureOutput(controller.debugPlayers()).linesIterator.toList shouldBe List(
+        "Human hand: List(7♥, 8♣, 9♦)",
+        "Bot hand: List(6♠, 10♥)",
+        "Current player is human: true",
+        "Attacker is human: true"
+      )
+    }
+
+    "report a failed card command without saving it or notifying observers" in {
+      val game = createGame()
+      val player = new Player(game.player1.getHand) {
+        override def playCard(index: Int): Option[Card] = throw new IllegalStateException("Card unavailable")
+      }
+      val failingGame = new Game(player, game.player2, game.deck, game.trumpCard)
+      val controller = new GameController(failingGame)
+      val before = failingGame.createBackup()
+      var updates = 0
+      controller.add(new Observer {
+        override def update(): Unit = { updates += 1 }
+      })
+
+      captureOutput {
+        controller.processPlayingCard(0) shouldBe None
+      } should include("Something went wrong")
+      updates shouldBe 0
+      captureOutput(controller.undo()) should include("Nothing to undo")
+      failingGame.createBackup() shouldBe before
+    }
+
+    "consult the bot only on its turn and restrict its offer to legal throw-ins" in {
+      val game = createGame()
+      val strategy = new model.BotStrategy {
+        override def chooseCard(hand: List[Card], attack: Option[Card], trump: String): Option[Card] = {
+          hand shouldBe List(Card(10, "♥"))
+          attack shouldBe None
+          trump shouldBe "♠"
+          hand.headOption
+        }
+      }
+      val controller = new GameController(game, strategy)
+
+      val before = game.createBackup()
+      controller.processBotMove()
+      game.createBackup() shouldBe before
+
+      game.attacker = game.player2
+      game.defender = game.player1
+      game.table = List(Card(6, "♥") -> Some(Card(10, "♣")))
+      // Remove the other matching card from the bot's hand.
+      game.player2.hand = List(Card(9, "♠"), Card(10, "♥"))
+      controller.processBotMove()
+      game.pendingAttack shouldBe Some(Card(10, "♥"))
+    }
+
+    "leave an empty table alone when the strategy declines to open a round" in {
+      val game = createGame()
+      game.attacker = game.player2
+      game.defender = game.player1
+      val strategy = new model.BotStrategy {
+        override def chooseCard(hand: List[Card], attack: Option[Card], trump: String): Option[Card] = None
+      }
+      val controller = new GameController(game, strategy)
+      val before = game.createBackup()
+
+      controller.processBotMove()
+
+      game.createBackup() shouldBe before
+    }
+
+    "reject take and skip bot resolution when there is no attack to answer" in {
+      val game = createGame()
+      game.state = new DefendState()
+      game.attacker = game.player2
+      game.defender = game.player1
+      val strategy = new model.BotStrategy {
+        override def chooseCard(hand: List[Card], attack: Option[Card], trump: String): Option[Card] = None
+      }
+      val controller = new GameController(game, strategy)
+      val before = game.createBackup()
+      controller.takeCards() shouldBe false
+      game.createBackup() shouldBe before
+
+      game.attacker = game.player1
+      game.defender = game.player2
+      val beforeBot = game.createBackup()
+      controller.processBotMove()
+      game.createBackup() shouldBe beforeBot
+    }
 
     "return the player's hand" in {
       val game = createGame()
@@ -247,7 +364,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
         }
       })
 
-      controller.undo()
+      captureOutput(controller.undo()) should include("Undo failed")
     }
     "should handle redo failure" in {
       val game = Game.startGame()
@@ -262,7 +379,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
         }
       })
 
-      controller.redo()
+      captureOutput(controller.redo()) should include("Redo failed")
     }
     "should handle playing card failure" in {
       val game = createGame()
@@ -525,7 +642,9 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
       val victory = game.createBackup()
 
       controller.isHumanTurn shouldBe false
-      controller.processPlayingCard(0) shouldBe None
+      captureOutput {
+        controller.processPlayingCard(0) shouldBe None
+      } shouldBe empty
       controller.processBotMove()
       controller.takeCards() shouldBe false
       controller.pass() shouldBe false

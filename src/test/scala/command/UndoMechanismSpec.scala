@@ -62,7 +62,9 @@ class UndoMechanismSpec extends AnyWordSpec with Matchers {
     "do nothing when redo stack is empty" in {
       val undoMechanism = new UndoMechanism()
 
-      undoMechanism.redoStep()
+      val output = new java.io.ByteArrayOutputStream()
+      Console.withOut(output)(undoMechanism.redoStep())
+      output.toString("UTF-8") should include("Nothing to redo")
     }
     "should do nothing when undo stack is empty" in {
       val undo = new UndoMechanism()

@@ -91,6 +91,17 @@ class GameResultSpec extends AnyWordSpec with Matchers {
       game.state.currentPlayer(game) shouldBe Some(game.player2)
     }
 
+    "keep a settled game in progress while the deck still contains a card" in {
+      val game = createGame(Nil, List(spare), List(trump))
+      game.state = new RoundFinishedState()
+
+      game.advanceAfterRound()
+
+      game.result shouldBe GameResult.InProgress
+      game.state.currentPlayer(game) shouldBe Some(game.player1)
+      game.deck.list shouldBe List(trump)
+    }
+
     "start another round with an empty deck when both players still have cards" in {
       val game = createGame(List(attack, spare), List(defense))
       game.playCard(game.player1.playCard(0).get)

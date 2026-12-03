@@ -33,5 +33,37 @@ class DefendStateSpec extends AnyFunSuite {
 
     game.defendingCard shouldBe Some(card)
   }
+
+  test("defend the first pending card and keep the defender active until all pairs are covered") {
+    val first = Card(7, "♥")
+    val second = Card(7, "♣")
+    val firstDefense = Card(9, "♥")
+    val secondDefense = Card(9, "♣")
+    val game = new Game(new Player(Nil), new Player(List(firstDefense, secondDefense)),
+      new Deck(Nil), Card(14, "♠"))
+    game.state = new DefendState()
+    game.table = List(first -> None, second -> None)
+
+    game.playCard(firstDefense)
+
+    game.table shouldBe List(first -> Some(firstDefense), second -> None)
+    game.pendingAttack shouldBe Some(second)
+    game.state.currentPlayer(game) shouldBe Some(game.defender)
+    game.canAttack(Card(12, "♦")) shouldBe false
+
+    game.playCard(secondDefense)
+    game.table shouldBe List(first -> Some(firstDefense), second -> Some(secondDefense))
+    game.state.currentPlayer(game) shouldBe Some(game.attacker)
+  }
+
+  test("leave the table and state unchanged when there is no pending attack") {
+    val game = Game.startGame()
+    game.state = new DefendState()
+    val before = game.createBackup()
+
+    game.playCard(game.defender.getHand.head)
+
+    game.createBackup() shouldBe before
+  }
 }
 

@@ -4,6 +4,7 @@ import controller.GameController
 import model.GameResult
 import util.Observer
 
+import scala.annotation.tailrec
 import scala.io.StdIn.readLine
 class TUI(val controller: GameController) extends Observer{
 
@@ -33,13 +34,21 @@ class TUI(val controller: GameController) extends Observer{
     println("[0] show cards\n[2] undo last move\n[3] redo last move\n[q] exit\n")
   }
   
-  def gameLoop(): Unit =
-    val input = readLine()
+  @tailrec
+  final def gameLoop(): Unit =
+    readLine() match {
+      case null => ()
 
-    input match {
       case "exit" | "q" =>
         println("Exiting...")
 
+      case input =>
+        processCommand(input)
+        gameLoop()
+    }
+
+  private def processCommand(input: String): Unit =
+    input match {
       case "show" | "0" =>
         displayGame()
         if (!controller.isGameFinished) controller.debugPlayers()
@@ -50,12 +59,12 @@ class TUI(val controller: GameController) extends Observer{
       case "play" | "1" =>
         if (controller.isHumanTurn) {
           println("Choose index of the card you want to play:")
-          val index = readLine().toInt
-
-          val playedCard = controller.processPlayingCard(index)
-
-          if (playedCard.isDefined) {
-            controller.processBotMove()
+          Option(readLine()).flatMap(_.trim.toIntOption) match {
+            case Some(index) =>
+              if (controller.processPlayingCard(index).isDefined) {
+                controller.processBotMove()
+              }
+            case None => println("Enter a valid card index")
           }
         } else {
           println("It's the bot's turn!")
@@ -82,8 +91,6 @@ class TUI(val controller: GameController) extends Observer{
       case _ =>
         println("Unknown command")
     }
-
-    if input != "exit" && input != "q" then gameLoop()
 
   def update(): Unit =
     displayGame()

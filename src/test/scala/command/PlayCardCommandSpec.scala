@@ -49,9 +49,11 @@ class PlayCardCommandSpec extends AnyWordSpec with Matchers {
       val originalHand = game.player1.getHand
       val command = new PlayCardCommand(game, 100)
 
-      val result = command.execute()
+      val output = new java.io.ByteArrayOutputStream()
+      val result = Console.withOut(output)(command.execute())
 
       result shouldBe None
+      output.toString("UTF-8") shouldBe empty
       command.getPlayedCard shouldBe None
       game.player1.getHand shouldBe originalHand
       game.attackingCard shouldBe None
@@ -64,8 +66,10 @@ class PlayCardCommandSpec extends AnyWordSpec with Matchers {
 
       val originalHand = game.player1.getHand
 
-      command.undo()
+      val output = new java.io.ByteArrayOutputStream()
+      Console.withOut(output)(command.undo())
 
+      output.toString("UTF-8") should include("Command was not executed")
       game.player1.getHand shouldBe originalHand
       game.state shouldBe a[AttackState]
     }

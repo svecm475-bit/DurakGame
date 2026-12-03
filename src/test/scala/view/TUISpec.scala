@@ -50,6 +50,79 @@ class TUISpec extends AnyWordSpec with Matchers {
 
   "view.TUI" should {
 
+    "recover from malformed and out-of-range card indices" in {
+      val (game, _, tui) = createTUI()
+      val before = game.createBackup()
+
+      val result = runCommands(tui, "play\nabc\nplay\n2147483648\nplay\n-1\nq\n")
+
+      result.linesIterator.count(_ == "Enter a valid card index") shouldBe 2
+      result should include("Cannot play card")
+      result should include("Exiting...")
+      game.createBackup() shouldBe before
+    }
+
+    "stop at EOF between commands and when a card index is missing" in {
+      val (game, _, tui) = createTUI()
+      val before = game.createBackup()
+
+      runCommands(tui, "") shouldBe empty
+      val result = runCommands(tui, "play\n")
+      result should include("Enter a valid card index")
+      result should not include "Unknown command"
+      game.createBackup() shouldBe before
+    }
+
+    "reject play and take without advancing the bot when it is defending" in {
+      val (game, controller, tui) = createTUI()
+      controller.processPlayingCard(0).isDefined shouldBe true
+      val before = game.createBackup()
+
+      val result = runCommands(tui, "play\ntake\nq\n")
+
+      result should include("It's the bot's turn!")
+      result should include("You cannot take cards now")
+      result should not include "Choose index"
+      game.createBackup() shouldBe before
+    }
+
+    "take cards and let the bot open the next round via command 4" in {
+      val attack = Card(9, "♣")
+      val nextAttack = Card(7, "♥")
+      val human = new Player(List(Card(6, "♥")))
+      val bot = new Player(List(attack, nextAttack))
+      val game = new Game(human, bot, new Deck(Nil), Card(14, "♠"))
+      game.attacker = bot
+      game.defender = human
+      val controller = new GameController(game)
+      val tui = new TUI(controller)
+      controller.processBotMove()
+
+      val result = runCommands(tui, "4\nq\n")
+
+      result should not include "You cannot take cards now"
+      result should not include "Unknown command"
+      human.getHand should contain(attack)
+      game.table shouldBe List(nextAttack -> None)
+    }
+
+    "request an automatic response only after a card was successfully played" in {
+      val game = Game.startGame()
+      var botMoves = 0
+      val controller = new GameController(game) {
+        override def processBotMove(): Unit = {
+          botMoves += 1
+          super.processBotMove()
+        }
+      }
+      val tui = new TUI(controller)
+
+      runCommands(tui, "1\n99\nq\n") should include("Cannot play card")
+      botMoves shouldBe 0
+      runCommands(tui, "1\n 0 \nq\n") should not include "Enter a valid card index"
+      botMoves shouldBe 1
+    }
+
     "display the current game field" in {
       val (game, _, tui) = createTUI()
 
@@ -57,6 +130,7 @@ class TUISpec extends AnyWordSpec with Matchers {
         tui.displayGame()
       }
 
+      result should startWith("\u001b[H\u001b[2J")
       result should include("CARD GAME: DURAK")
       result should include("Opponent cards: 6")
       result should include("TABLE: Empty")
@@ -118,14 +192,16 @@ class TUISpec extends AnyWordSpec with Matchers {
       val tui = new TUI(controller)
       controller.add(tui)
 
-      val result = runCommands(tui, "play\n0\npass\nshow\n1\n4\n5\nq\n")
+      val result = runCommands(tui, "play\n0\npass\nshow\n1\n4\n5\nplay\ntake\npass\nq\n")
       val banner = "========================\n      YOU WIN!\n========================"
 
       result should include(banner)
       val finishedOutput = result.substring(result.indexOf(banner))
       finishedOutput should include("TABLE: Empty")
       finishedOutput should include("Exiting...")
-      finishedOutput.linesIterator.count(_ == "The game is over.") shouldBe 3
+      finishedOutput.linesIterator.count(_ == "The game is over.") shouldBe 6
+      finishedOutput should include("[0] show cards\n[2] undo last move\n[3] redo last move\n[q] exit")
+      finishedOutput should not include "Human hand:"
       finishedOutput should not include "[1] play card"
       finishedOutput should not include "[4] take cards"
       finishedOutput should not include "[5] pass"
@@ -177,6 +253,7 @@ class TUISpec extends AnyWordSpec with Matchers {
       result should include("CARD GAME: DURAK")
       result should include("YOUR HAND:")
       result should include("Exiting...")
+      result should include("Human hand:")
     }
 
     "process a card when the user enters play" in {
@@ -201,17 +278,19 @@ class TUISpec extends AnyWordSpec with Matchers {
     "exit when the user enters exit" in {
       val (_, _, tui) = createTUI()
 
-      val result = runCommands(tui, "exit\n")
+      val result = runCommands(tui, "exit\nshow\n")
 
       result should include("Exiting...")
+      result should not include "CARD GAME: DURAK"
     }
 
     "exit when the user enters q" in {
       val (_, _, tui) = createTUI()
 
-      val result = runCommands(tui, "q\n")
+      val result = runCommands(tui, "q\nshow\n")
 
       result should include("Exiting...")
+      result should not include "CARD GAME: DURAK"
     }
 
     "show when the user enters 0" in {
