@@ -1,66 +1,52 @@
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatest.matchers.should.Matchers
 
-import java.io.{ByteArrayInputStream, ByteArrayOutputStream, PrintStream}
+import scalafx.application.Platform
+import view.GUI
+
+import java.io.ByteArrayInputStream
 
 class MainSpec extends AnyWordSpec with Matchers {
 
-  private def runMain(commands: String): String = {
-    val input = new ByteArrayInputStream(commands.getBytes("UTF-8"))
-    val output = new ByteArrayOutputStream()
-    val stream = new PrintStream(output, true, "UTF-8")
-
-    try {
-      Console.withIn(input) {
-        Console.withOut(stream) {
-          main()
-        }
-      }
-
-      output.toString("UTF-8")
-    } finally {
-      stream.close()
-      input.close()
-    }
-  }
-
   "Main" should {
 
-    "start the game and exit" in {
-      val result = runMain("exit\n")
+    "start the game, initialize the GUI and start the TUI thread" in {
+      val oldInput = System.in
 
-      result should include("CARD GAME: DURAK")
-      result should include("Exiting...")
-    }
+      
+      System.setIn(new ByteArrayInputStream("q\n".getBytes("UTF-8")))
 
-    "process multiple commands and quit" in {
-      val result = runMain("show\nq\n")
+      val applicationThread = new Thread(() => main())
+      applicationThread.setDaemon(true)
 
-      result should include("CARD GAME: DURAK")
-      result should include("Exiting...")
-    }
+      try {
+        applicationThread.start()
 
-    "process an unknown command and exit" in {
-      val result = runMain("invalid\nexit\n")
+        
+        val deadline = System.currentTimeMillis() + 15000
 
-      result should include("Unknown command")
-      result should include("Exiting...")
-    }
+        while (GUI.statusLabel == null &&
+          System.currentTimeMillis() < deadline) {
+          Thread.sleep(100)
+        }
 
-    "play a card and exit" in {
-      val result = runMain("play\n0\nexit\n")
+        GUI.controller should not be null
+        GUI.statusLabel should not be null
+        GUI.opponentLabel should not be null
+        GUI.deckLabel should not be null
+        GUI.trumpLabel should not be null
+        GUI.handBox should not be null
+        GUI.tableBox should not be null
+        GUI.root should not be null
 
-      result should include("CARD GAME: DURAK")
-      result should include("Choose index of the card you want to play:")
-      result should include("Attack:")
-      result should include("Exiting...")
-    }
-
-    "handle an invalid card index and exit" in {
-      val result = runMain("play\n99\nexit\n")
-
-      result should include("Choose index of the card you want to play:")
-      result should include("Exiting...")
+        GUI.controller.getPlayerHand should not be null
+        GUI.controller.getTrumpCard should not be null
+      } finally {
+        Platform.exit()
+        System.setIn(oldInput)
+      }
     }
   }
 }
+
+

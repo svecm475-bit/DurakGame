@@ -1,18 +1,29 @@
 import controller.GameController
 import model.Game
-import view.{DurakField, TUI}
-
-import scala.annotation.tailrec
-import scala.io.StdIn.readLine
+import view.{TUI,GUI}
 
 @main def main(): Unit = {
-  // Create a full 36-card deck and snuffle it
+  // Create game and controller
   val game = Game.startGame()
   val controller = new GameController(game)
-  val tui = new TUI(controller)
 
+  // Create TUI and register it as observer
+  val tui = new TUI(controller)
   controller.add(tui)
-  tui.displayGame()
-  tui.gameLoop()
+
+  // Give the same controller to GUI
+  GUI.setController(controller)
+
+  // Create a separate thread for the TUI
+  val tuiThread = new Thread(() => {
+    tui.displayGame()
+    tui.gameLoop()
+  })
+
+  // Make the TUI thread a background thread
+  tuiThread.setDaemon(true)
+  tuiThread.start()
+
+  GUI.main(Array.empty[String])
 }
 
