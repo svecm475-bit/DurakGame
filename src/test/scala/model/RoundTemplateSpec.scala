@@ -12,8 +12,7 @@ class RoundTemplateSpec extends AnyWordSpec with Matchers {
       val originalAttacker = game.attacker
       val originalDefender = game.defender
 
-      game.attackingCard = Some(Card(7, "♥"))
-      game.defendingCard = Some(Card(8, "♥"))
+      game.table = List(Card(7, "♥") -> Some(Card(8, "♥")))
 
       val round = new SuccessfulDefense()
       round.finishRound(game)
@@ -39,8 +38,7 @@ class RoundTemplateSpec extends AnyWordSpec with Matchers {
       val attackCard = Card(7, "♥")
       val defenseCard = Card(8, "♥")
 
-      game.attackingCard = Some(attackCard)
-      game.defendingCard = Some(defenseCard)
+      game.table = List(attackCard -> Some(defenseCard))
 
       val initialHandSize = game.defender.getHandSize
 

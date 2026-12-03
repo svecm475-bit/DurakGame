@@ -71,6 +71,23 @@ class GameSpec extends AnyWordSpec with Matchers {
       game.state shouldBe a[AttackState]
       game.defendingCard shouldBe Some(defendCard)
     }
+    "limit throw-ins to six attacks and the defender's capacity" in {
+      val game = Game.startGame()
+      val attack = Card(7, "♥")
+      val defense = Card(10, "♥")
+
+      game.table = List.fill(5)(attack -> Some(defense))
+      game.defender.hand = List(Card(11, "♣"))
+      game.canAttack(Card(10, "♣")) shouldBe true
+
+      game.defender.hand = Nil
+      game.canAttack(Card(10, "♣")) shouldBe false
+
+      game.defender.hand = List(Card(11, "♣"))
+      game.table = game.table :+ (Card(10, "♣") -> Some(Card(12, "♣")))
+      game.canAttack(Card(12, "♦")) shouldBe false
+    }
+
     "finish a round and start a new one" in {
       val game = Game.startGame()
 
@@ -88,8 +105,7 @@ class GameSpec extends AnyWordSpec with Matchers {
 
       val originalDefender = game.defender
 
-      game.attackingCard = Some(Card(7, "♥"))
-      game.defendingCard = Some(Card(8, "♥"))
+      game.table = List(Card(7, "♥") -> Some(Card(8, "♥")))
 
       game.finishRound(true)
 
@@ -104,8 +120,7 @@ class GameSpec extends AnyWordSpec with Matchers {
       val originalAttacker = game.attacker
       val originalDefender = game.defender
 
-      game.attackingCard = Some(Card(7, "♥"))
-      game.defendingCard = Some(Card(8, "♥"))
+      game.table = List(Card(7, "♥") -> Some(Card(8, "♥")))
 
       game.finishRound(false)
 

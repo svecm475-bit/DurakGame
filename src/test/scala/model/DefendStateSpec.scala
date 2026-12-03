@@ -28,6 +28,7 @@ class DefendStateSpec extends AnyFunSuite {
     val state = new DefendState
     val card = game.player1.getHand.head
 
+    game.playCard(game.attacker.getHand.head)
     state.playCard(game, card)
 
     game.defendingCard shouldBe Some(card)

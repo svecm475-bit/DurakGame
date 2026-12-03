@@ -19,7 +19,7 @@ class DefendState extends GameState {
       )
 
       game.defendingCard = Some(card)
-      game.changeState(CardDefended)
+      if (game.allCardsDefended) game.changeState(CardDefended)
     }
   }
 

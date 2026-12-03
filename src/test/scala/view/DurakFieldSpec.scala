@@ -28,7 +28,7 @@ class DurakFieldSpec extends  AnyWordSpec with Matchers {
         trump, 24, 5, Some(attack), Some(defend), hand
       )
 
-      field should include("Attack:  7♥")
+      field should include("Attack:   7♥")
       field should include("Defend:  10♥")
       field should include("6♣")
       field should include("K♦")
@@ -45,19 +45,44 @@ class DurakFieldSpec extends  AnyWordSpec with Matchers {
         trump, 0, 0, Some(attack), None, List.empty[Card]
       )
 
-      field should include("Attack:  9♣")
-      field should include("Defend:  -")
+      field should include("Attack:   9♣")
+      field should include("Defend:    -")
       field should include("Opponent cards: 0")
       field should include("Cards left in deck: 0")
     }
-    "display no attacking card and no defending card" in {
-      val trump = Card(14,"♠")
+    "display an empty table on one line" in {
+      val trump = Card(14, "♠")
       val field = DurakField.displayField(
-        trump, 0, 0, None, None, List.empty[Card]
+        trump, 0, 0, Nil, Nil
       )
 
-      field should include("Attack:  -")
-      field should include("Defend:  -")
+      field.linesIterator.filter(_.startsWith("TABLE:")).toList shouldBe List("TABLE: Empty")
+      field should not include "Attack:"
+      field should not include "Defend:"
+    }
+
+    "align one to six attack and defense cards in matching columns" in {
+      val trump = Card(14, "♠")
+      val table = List(
+        Card(12, "♠") -> Some(Card(11, "♦")),
+        Card(11, "♠") -> Some(Card(14, "♠")),
+        Card(7, "♥") -> Some(Card(9, "♥")),
+        Card(10, "♦") -> None,
+        Card(13, "♣") -> Some(Card(10, "♠")),
+        Card(14, "♥") -> None
+      )
+      val attacks = "  Attack:   Q♠     J♠     7♥    10♦     K♣     A♥"
+      val defenses = "  Defend:   J♦     A♠     9♥      -    10♠      -"
+
+      for (size <- 1 to table.size) {
+        withClue(s"With $size pairs: ") {
+          val field = DurakField.displayField(trump, 24, 6, table.take(size), Nil)
+          val tableLines = field.linesIterator.dropWhile(_ != "TABLE:").take(5).toList
+          val rowLength = "  Attack:   Q♠".length + (size - 1) * 7
+
+          tableLines shouldBe List("TABLE:", "", attacks.take(rowLength), defenses.take(rowLength), "")
+        }
+      }
     }
     "not add unexpected text after the player's hand" in {
       val trump = Card(14, "Spades")

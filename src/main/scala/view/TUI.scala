@@ -1,6 +1,7 @@
 package view
 
 import controller.GameController
+import model.GameResult
 import util.Observer
 
 import scala.io.StdIn.readLine
@@ -14,12 +15,22 @@ class TUI(val controller: GameController) extends Observer{
       trumpCard = controller.getTrumpCard,
       cardsInDeck = controller.getCardsInDeck,
       opponentCardsCount = controller.getOpponentCardsCount,
-      attackingCard = controller.getAttackingCard,
-      defendingCard = controller.getDefendingCard,
+      table = controller.getTable,
       playerHand = controller.getPlayerHand
     ))
-    println(controller.getTurnMessage)
-    println("[0] show cards\n[1] play card\n[2] undo last move\n[3] redo last move\n[4] take cards\n[5] pass\n")
+    controller.getResult match {
+      case GameResult.InProgress =>
+        println(controller.getTurnMessage)
+        println("[0] show cards\n[1] play card\n[2] undo last move\n[3] redo last move\n[4] take cards\n[5] pass\n")
+      case GameResult.HumanWon => displayResult("      YOU WIN!")
+      case GameResult.BotWon => displayResult("      YOU LOSE!")
+      case GameResult.Draw => displayResult("       DRAW!")
+    }
+  }
+
+  private def displayResult(message: String): Unit = {
+    println(s"========================\n$message\n========================")
+    println("[0] show cards\n[2] undo last move\n[3] redo last move\n[q] exit\n")
   }
   
   def gameLoop(): Unit =
@@ -31,7 +42,10 @@ class TUI(val controller: GameController) extends Observer{
 
       case "show" | "0" =>
         displayGame()
-        controller.debugPlayers()
+        if (!controller.isGameFinished) controller.debugPlayers()
+
+      case "play" | "1" | "take" | "4" | "pass" | "5" if controller.isGameFinished =>
+        println("The game is over.")
 
       case "play" | "1" =>
         if (controller.isHumanTurn) {

@@ -1,7 +1,6 @@
 package command
 
 import model.{Game, GameBackup, Card, DefendState, AttackState}
-import scala.util.{Try, Success, Failure}
 
 class PlayCardCommand(game: Game, index: Int) extends Command{
   private var backup:Option[GameBackup] = None
@@ -20,9 +19,7 @@ class PlayCardCommand(game: Game, index: Int) extends Command{
 
           if (game.state.isInstanceOf[DefendState]) {
             val validDefense = for {
-              attack <- game.table.collectFirst {
-                case (attack, None) => attack
-              }
+              attack <- game.pendingAttack
               defense <- selectedCard
             } yield defense.canBeat(attack, game.trumpCard.suit)
 

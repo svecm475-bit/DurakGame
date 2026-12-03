@@ -13,6 +13,29 @@ class Game(val player1: Player,
   var attacker : Player = player1
   var defender : Player = player2
 
+  def result: GameResult = state match {
+    case GameFinishedState(result) => result
+    case _ => GameResult.InProgress
+  }
+
+  def isFinished: Boolean = result != GameResult.InProgress
+
+  private[model] def advanceAfterRound(): Unit = {
+    val result = if (deck.getSize > 0) {
+      GameResult.InProgress
+    } else {
+      (player1.getHand.isEmpty, player2.getHand.isEmpty) match {
+        case (true, true) => GameResult.Draw
+        case (true, false) => GameResult.HumanWon
+        case (false, true) => GameResult.BotWon
+        case (false, false) => GameResult.InProgress
+      }
+    }
+
+    if (result == GameResult.InProgress) changeState(RoundStarted)
+    else state = GameFinishedState(result)
+  }
+
   def playCard(card: Card): Unit = {
     state.playCard(this, card)
   }
@@ -27,16 +50,16 @@ class Game(val player1: Player,
     round.finishRound(this)
   }
   def canAttack(card: Card): Boolean = {
-    if (table.isEmpty) {
-      true
-    } else {
-      val ranksOnTable = table.flatMap { case (attack, defense) =>
-        attack.rank :: defense.toList.map(_.rank)
-      }
-
-      ranksOnTable.contains(card.rank)
+    val matchingRank = table.isEmpty || table.exists { case (attack, defense) =>
+      attack.rank == card.rank || defense.exists(_.rank == card.rank)
     }
+
+    !isFinished && table.size < 6 && table.count(_._2.isEmpty) < defender.getHandSize &&
+      matchingRank
   }
+
+  def pendingAttack: Option[Card] = table.collectFirst { case (attack, None) => attack }
+
   def createBackup(): GameBackup = {
     GameBackup(
       player1Hand = player1.getHand,
@@ -63,19 +86,7 @@ class Game(val player1: Player,
     defendingCard = backup.defendingCard
     table = backup.table
   }
-  def allCardsDefended: Boolean = {
-    // Assume that all attacking cards are defended
-    var allDefended = true
-    // Check every pair of cards on the table
-    for (pair <- table) {
-      // Get the defending card from the pair
-      if (pair._2.isEmpty){
-        // If there is no defending card, not all cards are defended
-        allDefended = false
-      }
-    }
-    allDefended
-  }
+  def allCardsDefended: Boolean = table.nonEmpty && pendingAttack.isEmpty
 }
 
 object Game {

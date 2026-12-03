@@ -3,11 +3,14 @@ package model
 abstract class RoundTemplate {
 
   final def finishRound(game: Game): Unit = {
-    game.changeState(RoundFinished)
-    processCards(game)
-    drawCards(game)
-    updateRoles(game)
-    startNextRound(game)
+    if (!game.isFinished) {
+      game.changeState(RoundFinished)
+      processCards(game)
+      drawCards(game)
+      updateRoles(game)
+      clearTable(game)
+      game.advanceAfterRound()
+    }
   }
 
   protected def processCards(game: Game): Unit
@@ -17,11 +20,10 @@ abstract class RoundTemplate {
     game.defender.drawUpToSix(game.deck)
   }
 
-  private def startNextRound(game: Game): Unit = {
+  private def clearTable(game: Game): Unit = {
     game.table = List.empty
     game.attackingCard = None
     game.defendingCard = None
-    game.changeState(RoundStarted)
   }
 
   protected def updateRoles(game: Game): Unit = {

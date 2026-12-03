@@ -4,24 +4,47 @@ import model.Card
 
 object DurakField {
   def displayField(
-    // Redners the current state of the game board into a formatted string
     trumpCard: Card,
     cardsInDeck: Int,
     opponentCardsCount: Int,
     attackingCard: Option[Card],
     defendingCard: Option[Card],
     playerHand: List[Card]
-                  ): String = {
+  ): String = renderField(
+    trumpCard, cardsInDeck, opponentCardsCount,
+    List(attackingCard -> defendingCard).filterNot(_ == (None -> None)), playerHand
+  )
 
-    // Format attacking card, show dash if empty
-    val attackStr = if attackingCard.isDefined
-      then attackingCard.get.toString
-      else "-"
+  def displayField(
+    trumpCard: Card,
+    cardsInDeck: Int,
+    opponentCardsCount: Int,
+    table: List[(Card, Option[Card])],
+    playerHand: List[Card]
+  ): String = {
+    val pairs = table.map { case (attack, defense) => Some(attack) -> defense }
+    renderField(trumpCard, cardsInDeck, opponentCardsCount, pairs, playerHand)
+  }
 
-    val defendStr = if defendingCard.isDefined
-      then defendingCard.get.toString
-      else "-"
+  private def renderField(
+    trumpCard: Card,
+    cardsInDeck: Int,
+    opponentCardsCount: Int,
+    table: List[(Option[Card], Option[Card])],
+    playerHand: List[Card]
+  ): String = {
+    def renderRow(cards: List[Option[Card]]): String =
+      cards.map { card =>
+        val label = card.fold("-")(_.toString)
+        f"$label%3s"
+      }.mkString("    ")
 
+    val tableStr = if (table.isEmpty) {
+      "TABLE: Empty"
+    } else {
+      val (attacks, defenses) = table.unzip
+      s"TABLE:\n\n  Attack:  ${renderRow(attacks)}\n  Defend:  ${renderRow(defenses)}"
+    }
 
     // Combine all cards in the player's hand into a single string
     val handStr = playerHand.map(_.toString).mkString("", " ", " ")
@@ -33,9 +56,7 @@ object DurakField {
          |--------------------------------
          |Opponent cards: $opponentCardsCount
          |
-         |TABLE:
-         |  Attack:  $attackStr
-         |  Defend:  $defendStr
+         |$tableStr
          |
          |YOUR HAND:
          |  $handStr

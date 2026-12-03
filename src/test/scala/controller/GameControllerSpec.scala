@@ -1,7 +1,7 @@
 
 package controller
 
-import model.{AttackState, Card, Deck, DefendState, Game, Player}
+import model.{AttackState, Card, Deck, DefendState, Game, GameResult, Player}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import util.Observer
@@ -116,9 +116,10 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
       val attackCard = Card(7, "♥")
       val defendCard = Card(10, "♥")
 
-      game.state = new DefendState()
-      game.attackingCard = Some(attackCard)
-      game.defender.hand = List(defendCard)
+      game.attacker = game.player2
+      game.defender = game.player1
+      game.player1.hand = List(defendCard)
+      game.playCard(attackCard)
 
       val result = controller.processPlayingCard(0)
 
@@ -179,8 +180,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
       val game = createGame()
       val controller = new GameController(game)
 
-      game.attackingCard = Some(Card(7, "♥"))
-      game.defendingCard = Some(Card(8, "♥"))
+      game.table = List(Card(7, "♥") -> Some(Card(8, "♥")))
 
       controller.finishRound(true)
 
@@ -286,19 +286,17 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
 
       game.attacker = game.player2
       game.defender = game.player1
-      game.state = new DefendState()
-      game.attackingCard = Some(attackCard)
       game.player1.hand = List(defendCard)
+      game.playCard(attackCard)
 
       val originalBackup = game.createBackup()
 
       controller.processPlayingCard(0) shouldBe Some(defendCard)
 
-      game.discardPile should contain(attackCard)
-      game.discardPile should contain(defendCard)
-      game.attacker shouldBe game.player1
-      game.attackingCard shouldBe None
-      game.defendingCard shouldBe None
+      game.table shouldBe List(attackCard -> Some(defendCard))
+      game.discardPile shouldBe empty
+      game.attacker shouldBe game.player2
+      game.state shouldBe a[AttackState]
 
       controller.undo()
 
@@ -324,13 +322,10 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
 
       controller.processBotMove()
 
-      game.discardPile should contain(attackCard)
-      game.discardPile should contain(defendCard)
-
-      game.attackingCard should not be empty
-      game.defendingCard shouldBe None
-      game.attacker shouldBe game.player2
-      game.state shouldBe a[DefendState]
+      game.table shouldBe List(attackCard -> Some(defendCard))
+      game.discardPile shouldBe empty
+      game.attacker shouldBe game.player1
+      game.state shouldBe a[AttackState]
     }
     "bot should take cards when it cannot defend" in {
       val game = createGame()
@@ -349,6 +344,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
 
       game.state shouldBe a[DefendState]
 
+      val beforeTake = game.createBackup()
       controller.processBotMove()
 
       game.player2.getHand should contain(attackCard)
@@ -360,8 +356,14 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
       game.defender shouldBe game.player2
 
       game.state shouldBe a[AttackState]
+
+      controller.undo()
+      game.createBackup() shouldBe beforeTake
+      controller.redo()
+      game.player2.getHand should contain(attackCard)
+      game.table shouldBe empty
     }
-    "bot should attack after successfully defending" in {
+    "let the bot open the next round after the human passes" in {
       val game = createGame()
       val controller = new GameController(game)
 
@@ -379,6 +381,9 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
       controller.processPlayingCard(0) shouldBe Some(attackCard)
       controller.processBotMove()
 
+      controller.pass() shouldBe true
+      controller.processBotMove()
+
       game.discardPile should contain(attackCard)
       game.discardPile should contain(defendCard)
 
@@ -388,6 +393,179 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
       game.attackingCard shouldBe Some(nextAttack)
       game.state shouldBe a[DefendState]
     }
+    "allow successive throw-ins matching either card in a defended pair and require a pass" in {
+      val first = Card(7, "♥")
+      val second = Card(10, "♣")
+      val third = Card(7, "♦")
+      val unrelated = Card(9, "♠")
+      val defenses = List(Card(10, "♥"), Card(11, "♣"), Card(8, "♦"))
+      val game = createGame()
+      val controller = new GameController(game)
+      game.player1.hand = List(first, unrelated, second, third)
+      game.player2.hand = defenses
+
+      controller.pass() shouldBe false
+      controller.processPlayingCard(0) shouldBe Some(first)
+      controller.pass() shouldBe false
+      controller.processBotMove()
+      val firstPair = first -> Some(defenses(0))
+
+      val defended = game.createBackup()
+      controller.processPlayingCard(0) shouldBe None
+      game.createBackup() shouldBe defended
+
+      controller.processPlayingCard(1) shouldBe Some(second)
+      controller.pass() shouldBe false
+      controller.processBotMove()
+      controller.processPlayingCard(1) shouldBe Some(third)
+      controller.processBotMove()
+
+      val pairs = List(firstPair, second -> Some(defenses(1)), third -> Some(defenses(2)))
+      controller.getTable shouldBe pairs
+      game.discardPile shouldBe empty
+      val beforePass = game.createBackup()
+
+      controller.pass() shouldBe true
+      game.table shouldBe empty
+      game.discardPile shouldBe List(first, defenses(0), second, defenses(1), third, defenses(2))
+      game.attacker shouldBe game.player2
+      val afterPass = game.createBackup()
+
+      controller.undo()
+      game.createBackup() shouldBe beforePass
+      controller.redo()
+      game.createBackup() shouldBe afterPass.copy(state = game.state)
+      game.state shouldBe a[AttackState]
+    }
+
+    "let the bot throw in a legal card and pass when its remaining cards cannot be played" in {
+      val game = createGame()
+      val controller = new GameController(game)
+      val first = Card(7, "♥")
+      val second = Card(10, "♣")
+      val unrelated = Card(9, "♠")
+      val firstDefense = Card(10, "♥")
+      val secondDefense = Card(11, "♣")
+      game.attacker = game.player2
+      game.defender = game.player1
+      game.player2.hand = List(first, unrelated, second)
+      game.player1.hand = List(firstDefense, secondDefense, Card(14, "♦"))
+
+      controller.processBotMove()
+      controller.processPlayingCard(0) shouldBe Some(firstDefense)
+      controller.pass() shouldBe false
+      controller.processBotMove()
+      game.table shouldBe List(first -> Some(firstDefense), second -> None)
+
+      controller.processPlayingCard(0) shouldBe Some(secondDefense)
+      val beforePass = game.createBackup()
+      controller.processBotMove()
+      game.attacker shouldBe game.player1
+      game.discardPile shouldBe List(first, firstDefense, second, secondDefense)
+      game.player2.getHand should contain(unrelated)
+
+      controller.undo()
+      game.createBackup() shouldBe beforePass
+      controller.redo()
+      game.attacker shouldBe game.player1
+      game.table shouldBe empty
+    }
+
+    "record taking an entire table as one undoable round action" in {
+      val game = createGame()
+      val controller = new GameController(game)
+      val first = Card(7, "♥")
+      val defense = Card(10, "♥")
+      val second = Card(10, "♣")
+      game.attacker = game.player2
+      game.defender = game.player1
+      game.player1.hand = List(defense, Card(8, "♦"))
+      game.player2.hand = List(first, second)
+
+      controller.takeCards() shouldBe false
+      controller.processBotMove()
+      controller.processPlayingCard(0) shouldBe Some(defense)
+      controller.takeCards() shouldBe false
+      controller.processBotMove()
+      val beforeTake = game.createBackup()
+
+      controller.takeCards() shouldBe true
+      game.player1.getHand should contain allOf (first, defense, second)
+      game.attacker shouldBe game.player2
+      game.table shouldBe empty
+      val afterTake = game.createBackup()
+
+      controller.undo()
+      game.createBackup() shouldBe beforeTake
+      controller.redo()
+      game.createBackup() shouldBe afterTake.copy(state = game.state)
+      game.state shouldBe a[AttackState]
+    }
+
+    "block game actions after victory and notify observers on undo and redo" in {
+      val attack = Card(7, "♥")
+      val defense = Card(10, "♥")
+      val human = new Player(List(attack))
+      val bot = new Player(List(defense, Card(8, "♣")))
+      val game = new Game(human, bot, new Deck(Nil), Card(14, "♠"))
+      val controller = new GameController(game)
+      controller.processPlayingCard(0) shouldBe Some(attack)
+      controller.processBotMove()
+      val beforeVictory = game.createBackup()
+      val results = scala.collection.mutable.ListBuffer.empty[GameResult]
+      controller.add(new Observer {
+        override def update(): Unit = {
+          results += controller.getResult
+        }
+      })
+
+      controller.pass() shouldBe true
+      controller.getResult shouldBe GameResult.HumanWon
+      controller.isGameFinished shouldBe true
+      val victory = game.createBackup()
+
+      controller.isHumanTurn shouldBe false
+      controller.processPlayingCard(0) shouldBe None
+      controller.processBotMove()
+      controller.takeCards() shouldBe false
+      controller.pass() shouldBe false
+      controller.finishRound(successfulDefense = false)
+      game.createBackup() shouldBe victory
+      results.toList shouldBe List(GameResult.HumanWon)
+
+      controller.undo()
+      controller.getResult shouldBe GameResult.InProgress
+      controller.isHumanTurn shouldBe true
+      game.createBackup() shouldBe beforeVictory
+      controller.redo()
+      controller.getResult shouldBe GameResult.HumanWon
+      game.createBackup() shouldBe victory
+      results.toList shouldBe List(GameResult.HumanWon, GameResult.InProgress, GameResult.HumanWon)
+    }
+
+    "undo and redo a terminal take by the human" in {
+      val attack = Card(7, "♥")
+      val human = new Player(List(Card(8, "♣")))
+      val bot = new Player(List(attack))
+      val game = new Game(human, bot, new Deck(Nil), Card(14, "♠"))
+      game.attacker = bot
+      game.defender = human
+      val controller = new GameController(game)
+      controller.processBotMove()
+      val beforeTake = game.createBackup()
+
+      controller.takeCards() shouldBe true
+      controller.getResult shouldBe GameResult.BotWon
+      val defeat = game.createBackup()
+
+      controller.undo()
+      controller.getResult shouldBe GameResult.InProgress
+      game.createBackup() shouldBe beforeTake
+      controller.redo()
+      controller.getResult shouldBe GameResult.BotWon
+      game.createBackup() shouldBe defeat
+    }
+
     "human should attack again after bot takes cards" in {
       val game = createGame()
       val controller = new GameController(game)
