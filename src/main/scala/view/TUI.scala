@@ -8,7 +8,7 @@ import scala.annotation.tailrec
 import scala.io.StdIn.readLine
 class TUI(val controller: GameController) extends Observer{
 
-  def displayGame() : Unit = {
+  def displayGame(): Unit = controller.synchronized {
     print("\u001b[H\u001b[2J")
     Console.flush()
 
@@ -60,20 +60,23 @@ class TUI(val controller: GameController) extends Observer{
         if (controller.isHumanTurn) {
           println("Choose index of the card you want to play:")
           Option(readLine()).flatMap(_.trim.toIntOption) match {
-            case Some(index) =>
+            case Some(index) => controller.synchronized {
               if (controller.processPlayingCard(index).isDefined) {
                 controller.processBotMove()
               }
+            }
             case None => println("Enter a valid card index")
           }
         } else {
           println("It's the bot's turn!")
         }
-      case "undo" | "2" =>
+      case "undo" | "2" => controller.synchronized {
         controller.undo()
-      case "redo" | "3" =>
+      }
+      case "redo" | "3" => controller.synchronized {
         controller.redo()
-      case "take" | "4" =>
+      }
+      case "take" | "4" => controller.synchronized {
         val success = controller.takeCards()
 
         if (success){
@@ -81,13 +84,15 @@ class TUI(val controller: GameController) extends Observer{
         } else {
           println("You cannot take cards now")
         }
-      case "pass" | "5" =>
+      }
+      case "pass" | "5" => controller.synchronized {
         val success = controller.pass()
         if(success){
           controller.processBotMove()
         } else {
           println("You cannot pass now")
         }
+      }
       case _ =>
         println("Unknown command")
     }

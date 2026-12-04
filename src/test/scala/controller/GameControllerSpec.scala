@@ -113,6 +113,37 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
       game.pendingAttack shouldBe Some(Card(10, "♥"))
     }
 
+    "reject an in-hand throw-in of the wrong rank without replacing redo history" in {
+      val attack = Card(7, "♥")
+      val defense = Card(10, "♥")
+      val illegalThrowIn = Card(9, "♠")
+      val replacement = Card(10, "♣")
+      val game = createGame()
+      game.attacker = game.player2
+      game.defender = game.player1
+      game.player1.hand = List(defense, Card(8, "♦"))
+      game.player2.hand = List(attack, illegalThrowIn, replacement)
+      val strategy = new model.BotStrategy {
+        override def chooseCard(hand: List[Card], pending: Option[Card], trump: String): Option[Card] =
+          if (hand.contains(attack)) Some(attack) else Some(illegalThrowIn)
+      }
+      val controller = new GameController(game, strategy)
+
+      controller.processBotMove()
+      controller.processPlayingCard(0) shouldBe Some(defense)
+      val defended = game.createBackup()
+      controller.finishRound(successfulDefense = true)
+      val finished = game.createBackup()
+      controller.undo()
+
+      captureOutput(controller.processBotMove()) shouldBe empty
+
+      game.createBackup() shouldBe defended
+      controller.redo()
+      game.createBackup() shouldBe finished.copy(state = game.state)
+      game.state shouldBe a[AttackState]
+    }
+
     "leave an empty table alone when the strategy declines to open a round" in {
       val game = createGame()
       game.attacker = game.player2

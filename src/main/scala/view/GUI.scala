@@ -1,54 +1,30 @@
 package view
 
 import controller.GameController
+import model.GameResult
 import util.Observer
 
-import scalafx.application.{JFXApp3,Platform}
+import scalafx.application.Platform
 import scalafx.scene.Scene
 import scalafx.scene.control.{Button,Label}
 import scalafx.scene.layout.{BorderPane,HBox,VBox}
-import scalafx.scene.paint.Color
+import scalafx.stage.Stage
 import scalafx.geometry.Pos
 
-object GUI extends JFXApp3 with Observer {
-  var controller: GameController = null
+final class GUI(val controller: GameController) extends Observer {
+  val statusLabel = new Label()
+  val opponentLabel = new Label()
+  val deckLabel = new Label()
+  val trumpLabel = new Label()
+  val handBox = new HBox()
+  val tableBox = new HBox()
+  val root = new BorderPane()
 
-  var statusLabel: Label = null
-  var opponentLabel: Label = null
-  var deckLabel: Label = null
-  var trumpLabel: Label = null
-
-  var handBox: HBox = null
-  var tableBox: HBox = null
-
-  var root: BorderPane = null
-
-  // Set the controller shared with the TUI
-  def setController(gameController: GameController): Unit = {
-    controller = gameController
-  }
-  // Initialize the GUI
-  override def start(): Unit = {
-    // Register the GUI as an observer of the controller
-    controller.add(this)
-
-    // Create labels for game information
-    statusLabel = new Label()
-    opponentLabel = new Label()
-    deckLabel = new Label()
-    trumpLabel = new Label()
-
-    // Create boxes for the player's hand and game table
-    handBox = new HBox()
-    tableBox = new HBox()
-
+  def show(stage: Stage): Unit = {
     handBox.alignment = Pos.Center
     handBox.spacing = 10
     tableBox.alignment = Pos.Center
     tableBox.spacing = 20
-
-    // Create main layout
-    root = new BorderPane()
 
     // Create separate areas for the game interface
     val topArea = new VBox()
@@ -73,24 +49,22 @@ object GUI extends JFXApp3 with Observer {
     undoButton.setPrefSize(110, 40)
     redoButton.setPrefSize(110, 40)
 
-    passButton.onAction = _ => {
-      controller.pass()
-      controller.processBotMove()
+    passButton.onAction = _ => controller.synchronized {
+      if (controller.pass()) controller.processBotMove()
       refresh()
     }
 
-    takeButton.onAction = _ => {
-      controller.takeCards()
-      controller.processBotMove()
+    takeButton.onAction = _ => controller.synchronized {
+      if (controller.takeCards()) controller.processBotMove()
       refresh()
     }
 
-    undoButton.onAction = _ => {
+    undoButton.onAction = _ => controller.synchronized {
       controller.undo()
       refresh()
     }
 
-    redoButton.onAction = _ => {
+    redoButton.onAction = _ => controller.synchronized {
       controller.redo()
       refresh()
     }
@@ -111,21 +85,30 @@ object GUI extends JFXApp3 with Observer {
     root.center = centerArea
     root.bottom = bottomArea
 
-    stage = new JFXApp3.PrimaryStage {
-      title = "Durak Game"
-      height = 600
-      width = 900
-      scene = new Scene(root)
+    stage.title = "Durak Game"
+    stage.height = 600
+    stage.width = 900
+    stage.scene = new Scene(root)
+    stage.onHidden = _ => controller.synchronized {
+      controller.remove(this)
     }
-    // Display the initial game state
-    refresh()
+    controller.synchronized {
+      controller.add(this)
+      refresh()
+    }
+    stage.show()
   }
 
   // Update the displayed information
-  def refresh(): Unit = {
+  def refresh(): Unit = controller.synchronized {
 
     // Update the game status and card counts
-    statusLabel.text = controller.getTurnMessage
+    statusLabel.text = controller.getResult match {
+      case GameResult.InProgress => controller.getTurnMessage
+      case GameResult.HumanWon => "YOU WIN!"
+      case GameResult.BotWon => "YOU LOSE!"
+      case GameResult.Draw => "DRAW!"
+    }
     opponentLabel.text = s"Opponent cards:  ${controller.getOpponentCardsCount}"
     deckLabel.text = s"Cards in deck: ${controller.getCardsInDeck}"
     trumpLabel.text = s"Trump: ${controller.getTrumpCard}"
@@ -144,15 +127,13 @@ object GUI extends JFXApp3 with Observer {
     // Clear the previous cards from the player's hand
     handBox.children.clear()
 
-    val hand = controller.getPlayerHand
-
-    // Create a button for each card in the player's hand
-    for (index <- hand.indices) {
-      val card = hand(index)
+    // Resolve the card against the current hand when the button is clicked.
+    for (card <- controller.getPlayerHand) {
       val cardButton = new Button(card.toString)
       cardButton.setPrefSize(75,100)
 
-      cardButton.onAction = _ => {
+      cardButton.onAction = _ => controller.synchronized {
+        val index = controller.getPlayerHand.indexOf(card)
         controller.processPlayingCard(index).foreach { _ =>
           controller.processBotMove()
         }
