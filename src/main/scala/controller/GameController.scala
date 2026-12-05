@@ -9,6 +9,7 @@ import scala.util.{Failure, Success, Try}
 class GameController (game: GameInterface,
                       botStrategy: BotStrategy = new EasyStrategy) extends Observable with ControllerInterface {
   private val undoMechanism = new UndoMechanism()
+
   private def executeCardMove(index: Int): Option[Card] = {
     val command = new PlayCardCommand(game, index)
 
@@ -56,6 +57,7 @@ class GameController (game: GameInterface,
       case Failure(_) => println("Redo failed")
     }
   }
+
   def processBotMove(): Unit = {
     if (game.getCurrentPlayer.contains(game.getPlayer2)) {
       val hand = game.getPlayer2.getHand
@@ -122,6 +124,7 @@ class GameController (game: GameInterface,
       notifyObservers()
     }
   }
+
   def getResult: GameResult = game.result
 
   def isGameFinished: Boolean = game.isFinished
@@ -137,4 +140,31 @@ class GameController (game: GameInterface,
   def getAttackingCard: Option[Card] = game.getAttackingCard
 
   def getDefendingCard: Option[Card] = game.getDefendingCard
+
+  private def getCardImagePath(card: Card): String = {
+    val suitName = card.suit match {
+      case "♥" => "hearts"
+      case "♦" => "diamonds"
+      case "♣" => "clubs"
+      case "♠" => "spades"
+    }
+    val rankName = card.rank match {
+      case 11 => "J"
+      case 12 => "Q"
+      case 13 => "K"
+      case 14 => "A"
+      case r => r.toString
+    }
+    s"/cards/${suitName}_${rankName}.png"
+  }
+
+  def getPlayerHandImagePaths: List[String] = {
+    game.getPlayer1.getHand.map(getCardImagePath)
+  }
+
+  def getTableImagePaths: List[(String, Option[String])] = {
+    game.getTable.map { case (attack, defend) =>
+      (getCardImagePath(attack), defend.map(getCardImagePath))
+    }
+  }
 }

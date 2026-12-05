@@ -35,6 +35,9 @@ trait ControllerInterface {
   def getAttackingCard: Option[Card]
   def getDefendingCard: Option[Card]
 
+  def getPlayerHandImagePaths: List[String]
+  def getTableImagePaths: List[(String, Option[String])]
+
   def add(observer: Observer): Unit
   def remove(observer: Observer): Unit
 }

@@ -10,12 +10,17 @@ import scalafx.scene.control.{Button,Label}
 import scalafx.scene.layout.{BorderPane,HBox,VBox}
 import scalafx.stage.Stage
 import scalafx.geometry.Pos
+import scalafx.scene.image.{Image,ImageView}
+import scalafx.scene.layout.StackPane
+import scalafx.scene.shape.Rectangle
+import scalafx.scene.paint.Color
 
 final class GUI(val controller: ControllerInterface) extends Observer {
   val statusLabel = new Label()
   val opponentLabel = new Label()
   val deckLabel = new Label()
   val trumpLabel = new Label()
+
   val handBox = new HBox()
   val tableBox = new HBox()
   val root = new BorderPane()
@@ -76,14 +81,16 @@ final class GUI(val controller: ControllerInterface) extends Observer {
     topArea.children.addAll(statusLabel,opponentLabel,deckLabel,trumpLabel)
 
     // Add the game table to the center area
-    centerArea.children.addAll(new Label("Game Table"), tableBox)
+    val gameTableLabel = new Label("Game Table")
+    gameTableLabel.textFill = Color.White
+    centerArea.children.addAll(gameTableLabel, tableBox)
 
     // Add the player's hand and action buttons to the bottom area
     bottomArea.children.addAll(new Label("Your Hand"), handBox, actionBox)
 
-    root.top = topArea
-    root.center = centerArea
-    root.bottom = bottomArea
+    root.top = createZone(topArea,Color.LightGreen)
+    root.center = createZone(centerArea,Color.DarkGreen)
+    root.bottom = createZone(bottomArea,Color.LightGreen)
 
     stage.title = "Durak Game"
     stage.height = 600
@@ -117,32 +124,64 @@ final class GUI(val controller: ControllerInterface) extends Observer {
     tableBox.children.clear()
 
     // Display all attacking and defending cards
-    controller.getTable.foreach { pair =>
-      val attackLabel = new Label(pair._1.toString)
-      val defendLabel = new Label(pair._2.map(_.toString).getOrElse("-"))
+    controller.getTableImagePaths.foreach { pair =>
+      val attackingCard = createCardImage(pair._1)
 
-      tableBox.children.addAll(attackLabel, defendLabel)
+      val defendingCard = pair._2 match {
+        case Some(path) => createCardImage(path)
+        case None => new Label("-")
+      }
+
+
+      tableBox.children.addAll(attackingCard, defendingCard)
     }
 
     // Clear the previous cards from the player's hand
     handBox.children.clear()
 
-    // Resolve the card against the current hand when the button is clicked.
-    for (card <- controller.getPlayerHand) {
-      val cardButton = new Button(card.toString)
-      cardButton.setPrefSize(75,100)
 
-      cardButton.onAction = _ => controller.synchronized {
-        val index = controller.getPlayerHand.indexOf(card)
-        controller.processPlayingCard(index).foreach { _ =>
+    // Resolve the card against the current hand when the button is clicked.
+    var index = 0
+    controller.getPlayerHandImagePaths.foreach { path =>
+      val cardImage = createCardImage(path)
+
+      val cardIndex = index
+
+      cardImage.onMouseClicked = _ => controller.synchronized {
+        controller.processPlayingCard(cardIndex).foreach { _ =>
           controller.processBotMove()
         }
         // Refresh the interface after the move
         refresh()
       }
-      handBox.children.add(cardButton)
+      handBox.children.add(cardImage)
+
+      index += 1
     }
 
+  }
+  private def createCardImage(path: String): ImageView = {
+    val image = new Image(getClass.getResource(path).toExternalForm)
+
+    val imageView = new ImageView(image)
+    imageView.fitWidth = 64
+    imageView.fitHeight = 96
+    imageView.preserveRatio = true
+
+    imageView
+  }
+  private def createZone(content: VBox, color: Color): StackPane ={
+    val zone = new StackPane()
+    val background = new Rectangle()
+
+    background.width <== zone.width
+    background.height <== zone.height
+
+    background.fill = color
+
+    zone.children.addAll(background,content)
+
+    zone
   }
   override def update(): Unit = {
     Platform.runLater{
