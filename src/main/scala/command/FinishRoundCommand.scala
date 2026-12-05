@@ -1,8 +1,8 @@
 package command
 
-import model.{Game, GameBackup}
+import model.{GameInterface, GameBackup}
 
-class FinishRoundCommand(game: Game, successfulDefense: Boolean) extends Command {
+class FinishRoundCommand(game: GameInterface, successfulDefense: Boolean) extends Command {
   private var backup: Option[GameBackup] = None
 
   override def execute(): Option[Unit] = {

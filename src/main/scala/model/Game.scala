@@ -1,12 +1,12 @@
 package model
 
-class Game(val player1: Player,
+class Game (val player1: Player,
             val player2: Player,
             val deck: Deck,
             val trumpCard: Card,
             var attackingCard: Option[Card]=None,
             var defendingCard: Option[Card]=None
-          ) {
+          ) extends GameInterface {
   var state : GameState = new AttackState()
   var discardPile: List[Card] = List.empty[Card]
   var table: List[(Card, Option[Card])] = List.empty
@@ -87,6 +87,36 @@ class Game(val player1: Player,
     table = backup.table
   }
   def allCardsDefended: Boolean = table.nonEmpty && pendingAttack.isEmpty
+
+  def getPlayer1: Player = player1
+
+  def getPlayer2: Player = player2
+  
+  def getTrumpCard: Card = trumpCard
+
+  def getCardsInDeck: Int = deck.getSize
+
+  def getTable: List[(Card, Option[Card])] = table
+
+  def getAttackingCard: Option[Card] = attackingCard
+
+  def getDefendingCard: Option[Card] = defendingCard
+
+  def getAttacker: Player = attacker
+
+  def getDefender: Player = defender
+
+  def getCurrentPlayer: Option[Player] =
+    state.currentPlayer(this)
+
+  def isAttackState: Boolean =
+    state.isInstanceOf[AttackState]
+
+  def isDefendState: Boolean =
+    state.isInstanceOf[DefendState]
+
+  def getTrumpSuit: String =
+    trumpCard.suit
 }
 
 object Game {

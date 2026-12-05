@@ -1,6 +1,6 @@
 package view
 
-import controller.GameController
+import controller.ControllerInterface
 import model.GameResult
 import util.Observer
 
@@ -11,7 +11,7 @@ import scalafx.scene.layout.{BorderPane,HBox,VBox}
 import scalafx.stage.Stage
 import scalafx.geometry.Pos
 
-final class GUI(val controller: GameController) extends Observer {
+final class GUI(val controller: ControllerInterface) extends Observer {
   val statusLabel = new Label()
   val opponentLabel = new Label()
   val deckLabel = new Label()

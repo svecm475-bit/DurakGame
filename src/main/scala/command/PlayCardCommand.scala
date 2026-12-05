@@ -1,27 +1,27 @@
 package command
 
-import model.{Game, GameBackup, Card, DefendState, AttackState}
+import model.{GameInterface, GameBackup, Card, DefendState, AttackState}
 
-class PlayCardCommand(game: Game, index: Int) extends Command{
+class PlayCardCommand(game: GameInterface, index: Int) extends Command{
   private var backup:Option[GameBackup] = None
   private var playedCard:Option[Card] = None
 
   override def execute(): Option[Unit] = {
-    val player = game.state.currentPlayer(game)
+    val player = game.getCurrentPlayer
       player match {
         case Some(player) =>
           val selectedCard = player.getHand.lift(index)
-          if (game.state.isInstanceOf[AttackState]) {
+          if (game.isAttackState) {
             if (!selectedCard.exists(game.canAttack)) {
               return None
             }
           }
 
-          if (game.state.isInstanceOf[DefendState]) {
+          if (game.isDefendState) {
             val validDefense = for {
               attack <- game.pendingAttack
               defense <- selectedCard
-            } yield defense.canBeat(attack, game.trumpCard.suit)
+            } yield defense.canBeat(attack, game.getTrumpSuit)
 
             if (!validDefense.contains(true)) {
               return None

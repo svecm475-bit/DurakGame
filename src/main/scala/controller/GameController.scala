@@ -1,13 +1,13 @@
 package controller
 
 import command.{FinishRoundCommand, PlayCardCommand, UndoMechanism}
-import model.{AttackState, BotStrategy, Card, DefendState, EasyStrategy, Game, GameResult}
+import model.{AttackState, BotStrategy, Card, DefendState, EasyStrategy, GameInterface, GameResult}
 import util.Observable
 
 import scala.util.{Failure, Success, Try}
 
-class GameController (game: Game,
-                      botStrategy: BotStrategy = new EasyStrategy) extends Observable{
+class GameController (game: GameInterface,
+                      botStrategy: BotStrategy = new EasyStrategy) extends Observable with ControllerInterface {
   private val undoMechanism = new UndoMechanism()
   private def executeCardMove(index: Int): Option[Card] = {
     val command = new PlayCardCommand(game, index)
@@ -57,13 +57,13 @@ class GameController (game: Game,
     }
   }
   def processBotMove(): Unit = {
-    if (game.state.currentPlayer(game).contains(game.player2)) {
-      val hand = game.player2.getHand
-      val isDefending = game.state.isInstanceOf[DefendState]
+    if (game.getCurrentPlayer.contains(game.getPlayer2)) {
+      val hand = game.getPlayer2.getHand
+      val isDefending = game.isDefendState
       val legalCards = if (isDefending) hand else hand.filter(game.canAttack)
       val attack = if (isDefending) game.pendingAttack else None
 
-      botStrategy.chooseCard(legalCards, attack, game.trumpCard.suit) match {
+      botStrategy.chooseCard(legalCards, attack, game.getTrumpSuit) match {
         case Some(card) if legalCards.contains(card) =>
           executeCardMove(hand.indexOf(card))
         case None if isDefending && attack.isDefined =>
@@ -76,15 +76,15 @@ class GameController (game: Game,
   }
 
   def debugPlayers(): Unit = {
-    println(s"Human hand: ${game.player1.getHand}")
-    println(s"Bot hand: ${game.player2.getHand}")
+    println(s"Human hand: ${game.getPlayer1.getHand}")
+    println(s"Bot hand: ${game.getPlayer2.getHand}")
     println(s"Current player is human: $isHumanTurn")
-    println(s"Attacker is human: ${game.attacker == game.player1}")
+    println(s"Attacker is human: ${game.getAttacker == game.getPlayer1}")
   }
 
   def getTurnMessage: String = {
-    if (game.state.currentPlayer(game).contains(game.player1)) {
-      if (game.state.isInstanceOf[DefendState])
+    if (game.getCurrentPlayer.contains(game.getPlayer1)) {
+      if (game.isDefendState)
         "YOUR TURN: DEFEND"
       else
         "YOUR TURN: ATTACK"
@@ -94,27 +94,27 @@ class GameController (game: Game,
   }
 
   def takeCards(): Boolean = {
-    val canTake = game.state.isInstanceOf[DefendState] &&
-      game.defender == game.player1 && game.pendingAttack.isDefined
+    val canTake = game.isDefendState &&
+      game.getDefender == game.getPlayer1 && game.pendingAttack.isDefined
 
     if (canTake) finishRound(false)
     canTake
   }
 
   def pass(): Boolean = {
-    val canPass = game.state.isInstanceOf[AttackState] &&
-      game.attacker == game.player1 && game.allCardsDefended
+    val canPass = game.isAttackState &&
+      game.getAttacker == game.getPlayer1 && game.allCardsDefended
 
     if (canPass) finishRound(true)
     canPass
   }
 
   def isHumanTurn: Boolean = {
-    game.state.currentPlayer(game).contains(game.player1)
+    game.getCurrentPlayer.contains(game.getPlayer1)
   }
 
   def getPlayerHand: List[Card] = {
-    game.player1.getHand
+    game.getPlayer1.getHand
   }
 
   def finishRound(successfulDefense: Boolean): Unit = {
@@ -126,15 +126,15 @@ class GameController (game: Game,
 
   def isGameFinished: Boolean = game.isFinished
 
-  def getTrumpCard: Card = game.trumpCard
+  def getTrumpCard: Card = game.getTrumpCard
 
-  def getCardsInDeck: Int = game.deck.getSize
+  def getCardsInDeck: Int = game.getCardsInDeck
 
-  def getOpponentCardsCount: Int = game.player2.getHandSize
+  def getOpponentCardsCount: Int = game.getPlayer2.getHandSize
 
-  def getTable: List[(Card, Option[Card])] = game.table
+  def getTable: List[(Card, Option[Card])] = game.getTable
 
-  def getAttackingCard: Option[Card] = game.attackingCard
+  def getAttackingCard: Option[Card] = game.getAttackingCard
 
-  def getDefendingCard: Option[Card] = game.defendingCard
+  def getDefendingCard: Option[Card] = game.getDefendingCard
 }
