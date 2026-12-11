@@ -11,8 +11,18 @@ import java.io.{ByteArrayInputStream, ByteArrayOutputStream, PrintStream}
 
 class TUISpec extends AnyWordSpec with Matchers {
 
+  private def createGame(): Game = {
+    val deck = Deck.createFull36Deck()
+    val trump = deck.list.last
+    val human = new Player(Nil)
+    val bot = new Player(Nil)
+    human.drawUpToSix(deck)
+    bot.drawUpToSix(deck)
+    new Game(human, bot, deck, trump)
+  }
+
   private def createTUI(): (Game, GameController, TUI) = {
-    val game = Game.startGame()
+    val game = createGame()
     val controller = new GameController(game)
     val tui = new TUI(controller)
 
@@ -107,7 +117,7 @@ class TUISpec extends AnyWordSpec with Matchers {
     }
 
     "request an automatic response only after a card was successfully played" in {
-      val game = Game.startGame()
+      val game = createGame()
       var botMoves = 0
       val controller = new GameController(game) {
         override def processBotMove(): Unit = {
@@ -158,11 +168,13 @@ class TUISpec extends AnyWordSpec with Matchers {
     }
 
     "reject an early pass and accept command 5 after defense" in {
-      val (game, _, tui) = createTUI()
       val attack = Card(7, "♥")
       val defense = Card(10, "♥")
-      game.player1.hand = List(attack)
-      game.player2.hand = List(defense, Card(8, "♣"))
+      val human = new Player(List(attack))
+      val bot = new Player(List(defense, Card(8, "♣")))
+      val trump = Card(14, "♠")
+      val game = new Game(human, bot, new Deck(List(trump)), trump)
+      val tui = new TUI(new GameController(game))
 
       val result = runCommands(tui, "pass\n1\n0\n5\nq\n")
 

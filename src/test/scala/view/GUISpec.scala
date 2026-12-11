@@ -162,8 +162,9 @@ class GUISpec extends AnyWordSpec with Matchers {
       }
     }
 
-    "contain all action buttons" in {
-      val controller = new GameController(createGame())
+    "ignore unavailable actions and replay moves through the action buttons" in {
+      val game = createGame()
+      val controller = new GameController(game)
 
       onFxThread {
         val stage = new Stage()
@@ -171,10 +172,71 @@ class GUISpec extends AnyWordSpec with Matchers {
         gui.show(stage)
 
         try {
-          actionButtons(gui).map(_.getText) shouldBe
-            List("Pass", "Take cards", "Undo", "Redo")
+          val buttons = actionButtons(gui).map(button => button.getText -> button).toMap
+          val initial = game.createBackup()
+          buttons("Pass").fire()
+          buttons("Take cards").fire()
+          game.createBackup() shouldBe initial
+
+          val attack = Card(6, "♥")
+          val defense = Card(8, "♥")
+          controller.processPlayingCard(0) shouldBe Some(attack)
+          controller.processBotMove()
+          game.table shouldBe List(attack -> Some(defense))
+
+          buttons("Undo").fire()
+          game.table shouldBe List(attack -> None)
+          gui.statusLabel.text.value shouldBe "BOT'S TURN"
+          val awaitingDefense = game.createBackup()
+          gui.handBox.delegate.getChildren.get(0).asInstanceOf[JavaImageView]
+            .getOnMouseClicked.handle(null)
+          game.createBackup() shouldBe awaitingDefense
+          buttons("Redo").fire()
+          game.table shouldBe List(attack -> Some(defense))
+          gui.statusLabel.text.value shouldBe "YOUR TURN: ATTACK"
+
+          buttons("Pass").fire()
+          game.discardPile should contain allOf (attack, defense)
+          game.attacker shouldBe game.player2
+          game.table shouldBe List(Card(10, "♦") -> None)
+          gui.statusLabel.text.value shouldBe "YOUR TURN: DEFEND"
+
+          buttons("Take cards").fire()
+          game.player1.getHand should contain(Card(10, "♦"))
+          game.table shouldBe List(Card(11, "♦") -> None)
         } finally {
           stage.close()
+        }
+      }
+    }
+
+    "display the result of a completed game" in {
+      val attack = Card(6, "♥")
+      val defense = Card(8, "♥")
+      val cases = List(
+        (List(attack), List(defense, Card(7, "♣")), "YOU WIN!"),
+        (List(attack, Card(7, "♣")), List(defense), "YOU LOSE!"),
+        (List(attack), List(defense), "DRAW!")
+      )
+
+      onFxThread {
+        cases.foreach { case (humanHand, botHand, expected) =>
+          val game = new Game(new Player(humanHand), new Player(botHand), new Deck(Nil), Card(14, "♠"))
+          val controller = new GameController(game)
+          val stage = new Stage()
+          val gui = new GUI(controller)
+          gui.show(stage)
+
+          try {
+            gui.handBox.delegate.getChildren.get(0).asInstanceOf[JavaImageView]
+              .getOnMouseClicked.handle(null)
+            actionButtons(gui).find(_.getText == "Pass").get.fire()
+
+            gui.statusLabel.text.value shouldBe expected
+            gui.tableBox.children.size shouldBe 0
+          } finally {
+            stage.close()
+          }
         }
       }
     }
@@ -192,8 +254,9 @@ class GUISpec extends AnyWordSpec with Matchers {
 
       onFxThread {
         controller.processPlayingCard(0)
-        gui.refresh()
+      }
 
+      onFxThread {
         gui.statusLabel.text.value shouldBe "BOT'S TURN"
         gui.handBox.children.size shouldBe 1
 

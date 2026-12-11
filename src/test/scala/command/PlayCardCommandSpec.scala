@@ -7,10 +7,17 @@ import org.scalatest.matchers.should.Matchers
 
 class PlayCardCommandSpec extends AnyWordSpec with Matchers {
 
+  private def createGame(): Game = {
+    val human = new Player(List(Card(10, "♥"), Card(6, "♣")))
+    val bot = new Player(List(Card(7, "♥"), Card(8, "♦")))
+    val trump = Card(14, "♠")
+    new Game(human, bot, new Deck(List(trump)), trump)
+  }
+
   "PlayCardCommand" should {
 
     "play a card successfully" in {
-      val game = Game.startGame()
+      val game = createGame()
       val firstCard = game.attacker.getHand.head
       val command = new PlayCardCommand(game, 0)
 
@@ -23,7 +30,7 @@ class PlayCardCommandSpec extends AnyWordSpec with Matchers {
     }
 
     "restore the game after undo" in {
-      val game = Game.startGame()
+      val game = createGame()
       val command = new PlayCardCommand(game, 0)
 
       val originalHand = game.player1.getHand
@@ -45,7 +52,7 @@ class PlayCardCommandSpec extends AnyWordSpec with Matchers {
     }
 
     "return None when card index is invalid" in {
-      val game = Game.startGame()
+      val game = createGame()
       val originalHand = game.player1.getHand
       val command = new PlayCardCommand(game, 100)
 
@@ -61,7 +68,7 @@ class PlayCardCommandSpec extends AnyWordSpec with Matchers {
     }
 
     "not restore the game when undo is called before execute" in {
-      val game = Game.startGame()
+      val game = createGame()
       val command = new PlayCardCommand(game, 0)
 
       val originalHand = game.player1.getHand
@@ -75,7 +82,7 @@ class PlayCardCommandSpec extends AnyWordSpec with Matchers {
     }
 
     "return None when no player is active" in {
-      val game = Game.startGame()
+      val game = createGame()
       game.state = new RoundFinishedState()
 
       val command = new PlayCardCommand(game, 0)
@@ -84,13 +91,15 @@ class PlayCardCommandSpec extends AnyWordSpec with Matchers {
       result shouldBe None
     }
 
-    "return None for an invalid index" in {
-      val game = Game.startGame()
-      val command = new PlayCardCommand(game, 100)
+    "reject an out-of-range index while defending" in {
+      val game = createGame()
+      new PlayCardCommand(game, 0).execute() shouldBe Some(())
+      val before = game.createBackup()
+      val command = new PlayCardCommand(game, -1)
 
-      val result = command.execute()
-
-      result shouldBe None
+      command.execute() shouldBe None
+      command.getPlayedCard shouldBe None
+      game.createBackup() shouldBe before
     }
 
     "return None when the player cannot play the selected card" in {
@@ -98,7 +107,7 @@ class PlayCardCommandSpec extends AnyWordSpec with Matchers {
         override def playCard(index: Int): Option[Card] = None
       }
 
-      val baseGame = Game.startGame()
+      val baseGame = createGame()
 
       val game = new Game(
         player,
@@ -115,18 +124,17 @@ class PlayCardCommandSpec extends AnyWordSpec with Matchers {
       game.attackingCard shouldBe None
     }
     "reject a card that cannot beat the attacking card" in {
-      val game = Game.startGame()
-
-      game.playCard(Card(10, "♥"))
-
+      val game = createGame()
+      new PlayCardCommand(game, 0).execute() shouldBe Some(())
+      val before = game.createBackup()
       val weakCard = Card(7, "♥")
-      game.defender.hand = List(weakCard)
 
       val command = new PlayCardCommand(game, 0)
 
       command.execute() shouldBe None
 
-      game.defender.getHand shouldBe List(weakCard)
+      game.defender.getHand.head shouldBe weakCard
+      game.createBackup() shouldBe before
       game.attackingCard shouldBe Some(Card(10, "♥"))
       game.defendingCard shouldBe None
       game.state shouldBe a[DefendState]

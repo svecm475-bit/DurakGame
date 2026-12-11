@@ -35,6 +35,9 @@ class GameSpec extends AnyWordSpec with Matchers {
       val game = Game.startGame()
 
       game.deck.getSize shouldBe 24
+      game.deck.list.last shouldBe game.trumpCard
+      val allCards = game.player1.getHand ++ game.player2.getHand ++ game.deck.list
+      allCards should contain theSameElementsAs Deck.createFull36Deck().list
     }
     "initialize class" in {
       val ace = Card(14, "Spades")
@@ -55,17 +58,22 @@ class GameSpec extends AnyWordSpec with Matchers {
       game.trumpCard shouldBe trumpCard
     }
     "switch between attack and defend states" in {
-      val game = Game.startGame()
+      val attackCard = Card(7, "♥")
+      val defendCard = Card(10, "♥")
+      val game = new Game(
+        new Player(List(attackCard)),
+        new Player(List(defendCard)),
+        new Deck(Nil),
+        Card(14, "♠")
+      )
 
       game.state shouldBe a[AttackState]
 
-      val attackCard = game.player1.getHand.head
       game.playCard(attackCard)
 
       game.state shouldBe a[DefendState]
       game.attackingCard shouldBe Some(attackCard)
 
-      val defendCard = game.player2.getHand.head
       game.playCard(defendCard)
 
       game.state shouldBe a[AttackState]
