@@ -1,5 +1,3 @@
-package durak
-
 import controller.GameController
 import model.Game
 import scalafx.stage.Stage
@@ -13,14 +11,19 @@ object DurakApplication {
     new GUI(controller).show(stage)
     tui
   }
-}
 
-@main def main(): Unit = {
-  javafx.application.Platform.startup(() => {
-    val tui = DurakApplication.open(new Stage())
+  def startTui(tui: TUI): Thread = {
     Thread.startVirtualThread(() => {
       tui.displayGame()
       tui.gameLoop()
     })
+  }
+}
+
+
+@main def main(): Unit = {
+  javafx.application.Platform.startup(() => {
+    val tui = DurakApplication.open(new Stage())
+    DurakApplication.startTui(tui)
   })
 }

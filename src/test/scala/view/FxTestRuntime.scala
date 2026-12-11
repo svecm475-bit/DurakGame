@@ -1,21 +1,33 @@
+
 package view
 
 import javafx.application.Platform
-import javafx.stage.{Stage, Window}
+import javafx.stage.Stage
 
-import java.io.ByteArrayInputStream
-import java.util.concurrent.{FutureTask, TimeUnit}
+import java.util.concurrent.{CountDownLatch, FutureTask, TimeUnit}
 
 object FxTestRuntime {
+
   lazy val startupWindow: Stage = {
     System.setProperty("glass.platform", "Headless")
     System.setProperty("prism.order", "sw")
-    Console.withIn(new ByteArrayInputStream(Array.emptyByteArray)) {
-      durak.main()
+
+    val initialized = new CountDownLatch(1)
+
+    try {
+      Platform.startup(() => {
+        Platform.setImplicitExit(false)
+        initialized.countDown()
+      })
+    } catch {
+      case _: IllegalStateException =>
+        Platform.runLater(() => initialized.countDown())
     }
+
+    initialized.await(45, TimeUnit.SECONDS)
+
     submit {
-      Platform.setImplicitExit(false)
-      Window.getWindows.getFirst.asInstanceOf[Stage]
+      new Stage()
     }
   }
 
@@ -30,3 +42,4 @@ object FxTestRuntime {
     submit(body)
   }
 }
+

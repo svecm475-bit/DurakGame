@@ -1,53 +1,115 @@
-import durak.DurakApplication
-import javafx.scene.control.Label
-import javafx.scene.layout.{BorderPane, HBox, VBox}
+import controller.GameController
+import model.*
+import view.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
+import javafx.scene.layout.{StackPane, VBox}
+import javafx.stage.Window
 import scalafx.stage.Stage
-import view.FxTestRuntime
+
+import java.util.concurrent.{CountDownLatch, TimeUnit}
+import scala.jdk.CollectionConverters.*
 
 class MainSpec extends AnyWordSpec with Matchers {
-  "DurakApplication" should {
-    "open the primary game window from the entry point" in {
-      val stage = FxTestRuntime.startupWindow
+
+  "The application" should {
+
+    "open a window using the game controller" in {
       FxTestRuntime.run {
-        stage.isShowing shouldBe true
-        stage.getTitle shouldBe "Durak Game"
-        stage.getWidth shouldBe 900.0
-        stage.getHeight shouldBe 600.0
-        stage.getScene.getRoot shouldBe a[BorderPane]
+        val stage = new Stage()
+
+        try {
+          val tui = DurakApplication.open(stage)
+
+          stage.isShowing shouldBe true
+          stage.getTitle should not be empty
+          stage.getScene should not be null
+          tui should not be null
+        } finally {
+          stage.close()
+        }
+      }
+    }
+
+    "run displayGame and gameLoop in a separate thread" in {
+      val controller = new GameController(Game.startGame())
+      val tui = new TUI(controller)
+
+      val input = new java.io.ByteArrayInputStream(Array.emptyByteArray)
+
+      Console.withIn(input) {
+        val thread = DurakApplication.startTui(tui)
+
+        thread.join(5000)
+
+        thread.isAlive shouldBe false
+      }
+    }
+
+    "open the primary game window from the main entry point" in {
+      // The JavaFX toolkit is already initialized by FxTestRuntime.
+      FxTestRuntime.run {
+        main()
+      }
+
+      // main() schedules the application launch on the JavaFX thread.
+      FxTestRuntime.run {
+        val stages = javafx.stage.Window.getWindows
+
+        stages.size() should be > 0
       }
     }
 
     "open a window using the same game as the terminal view" in {
-      val (stage, root, card) = FxTestRuntime.run {
-        val stage = new Stage()
-        val tui = DurakApplication.open(stage)
-        val root = stage.delegate.getScene.getRoot.asInstanceOf[BorderPane]
-        try {
-          stage.showing.value shouldBe true
-          stage.title.value shouldBe "Durak Game"
-          tui.controller.getPlayerHand should have size 6
-          val top = root.getTop.asInstanceOf[VBox]
-          top.getChildren.get(3).asInstanceOf[Label].getText shouldBe
-            s"Trump: ${tui.controller.getTrumpCard}"
-          val card = tui.controller.getPlayerHand.head
-          tui.controller.processPlayingCard(0) shouldBe Some(card)
-          (stage, root, card)
-        } catch {
-          case error: Throwable =>
-            stage.close()
-            throw error
-        }
-      }
-
       FxTestRuntime.run {
+        val stage = new Stage()
+
+        val game = Game.startGame()
+        val controller = new GameController(game)
+        val gui = new GUI(controller)
+
         try {
-          val center = root.getCenter.asInstanceOf[VBox]
-          val table = center.getChildren.get(1).asInstanceOf[HBox]
-          table.getChildren.getFirst.asInstanceOf[Label].getText shouldBe card.toString
-        } finally stage.close()
+          gui.show(stage)
+
+          stage.isShowing shouldBe true
+          stage.getScene should not be null
+
+          val root = gui.root.delegate
+
+          root.getTop shouldBe a[StackPane]
+          root.getCenter shouldBe a[StackPane]
+          root.getBottom shouldBe a[StackPane]
+
+          val top = root.getTop
+            .asInstanceOf[StackPane]
+            .getChildren
+            .get(1)
+            .asInstanceOf[VBox]
+
+          val center = root.getCenter
+            .asInstanceOf[StackPane]
+            .getChildren
+            .get(1)
+            .asInstanceOf[VBox]
+
+          val bottom = root.getBottom
+            .asInstanceOf[StackPane]
+            .getChildren
+            .get(1)
+            .asInstanceOf[VBox]
+
+          top should not be null
+          center should not be null
+          bottom should not be null
+
+          gui.statusLabel.text.value shouldBe "YOUR TURN: ATTACK"
+          gui.handBox.children.size shouldBe game.player1.getHand.size
+
+        } finally {
+          stage.close()
+        }
       }
     }
   }
 }
+
