@@ -1,9 +1,9 @@
 package controller
 
 import model.{CardInterface,GameResult}
-import util.Observer
+import util.{Observer, ObservableInterface}
 
-trait ControllerInterface {
+trait ControllerInterface extends ObservableInterface {
   def processPlayingCard(index: Int): Option[CardInterface]
 
   def undo(): Unit

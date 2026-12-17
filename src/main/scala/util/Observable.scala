@@ -1,6 +1,6 @@
 package util
 
-class Observable {
+private[util] class Observable extends ObservableInterface{
   private var observers = Vector.empty[Observer]
 
   def add(observer: Observer): Unit = {

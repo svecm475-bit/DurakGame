@@ -2,13 +2,23 @@ package controller
 
 import command.{Command, History}
 import model.{BotStrategy, CardInterface, GameInterface, GameResult}
-import util.Observable
+import util.{ObservableInterface, Observer}
 
 import scala.util.{Failure, Success, Try}
 
 class GameController (game: GameInterface,
-                      botStrategy: BotStrategy) extends Observable with ControllerInterface {
+                      botStrategy: BotStrategy) extends ControllerInterface {
   private val undoMechanism = History.empty()
+  private val observable = ObservableInterface.empty()
+
+  def add(observer: Observer): Unit =
+    observable.add(observer)
+
+  def remove(observer: Observer): Unit =
+    observable.remove(observer)
+
+  def notifyObservers(): Unit =
+    observable.notifyObservers()
 
   private def executeCardMove(index: Int): Option[CardInterface] = {
     val command = Command.play(game, index)
