@@ -1,22 +1,22 @@
 package controller
 
-import command.{FinishRoundCommand, PlayCardCommand, UndoMechanism}
-import model.{AttackState, BotStrategy, Card, DefendState, EasyStrategy, GameInterface, GameResult}
+import command.{Command, History}
+import model.{BotStrategy, CardInterface, GameInterface, GameResult}
 import util.Observable
 
 import scala.util.{Failure, Success, Try}
 
 class GameController (game: GameInterface,
-                      botStrategy: BotStrategy = new EasyStrategy) extends Observable with ControllerInterface {
-  private val undoMechanism = new UndoMechanism()
+                      botStrategy: BotStrategy) extends Observable with ControllerInterface {
+  private val undoMechanism = History.empty()
 
-  private def executeCardMove(index: Int): Option[Card] = {
-    val command = new PlayCardCommand(game, index)
+  private def executeCardMove(index: Int): Option[CardInterface] = {
+    val command = Command.play(game, index)
 
     Try(undoMechanism.doStep(command)) match {
-      case Success(Some(_)) =>
+      case Success(played @ Some(_)) =>
         notifyObservers()
-        command.getPlayedCard
+        played
       case Success(None) =>
         println("Cannot play card")
         None
@@ -27,7 +27,7 @@ class GameController (game: GameInterface,
     }
   }
 
-  def processPlayingCard(index: Int): Option[Card] = {
+  def processPlayingCard(index: Int): Option[CardInterface] = {
     if (game.isFinished) {
       None
     } else if (isHumanTurn) {
@@ -59,13 +59,13 @@ class GameController (game: GameInterface,
   }
 
   def processBotMove(): Unit = {
-    if (game.getCurrentPlayer.contains(game.getPlayer2)) {
-      val hand = game.getPlayer2.getHand
+    if (game.isBotTurn) {
+      val hand = game.botHand
       val isDefending = game.isDefendState
       val legalCards = if (isDefending) hand else hand.filter(game.canAttack)
       val attack = if (isDefending) game.pendingAttack else None
 
-      botStrategy.chooseCard(legalCards, attack, game.getTrumpSuit) match {
+      botStrategy.chooseCard(legalCards, attack, game.getTrumpCard.suit) match {
         case Some(card) if legalCards.contains(card) =>
           executeCardMove(hand.indexOf(card))
         case None if isDefending && attack.isDefined =>
@@ -78,14 +78,14 @@ class GameController (game: GameInterface,
   }
 
   def debugPlayers(): Unit = {
-    println(s"Human hand: ${game.getPlayer1.getHand}")
-    println(s"Bot hand: ${game.getPlayer2.getHand}")
+    println(s"Human hand: ${game.humanHand}")
+    println(s"Bot hand: ${game.botHand}")
     println(s"Current player is human: $isHumanTurn")
-    println(s"Attacker is human: ${game.getAttacker == game.getPlayer1}")
+    println(s"Attacker is human: ${game.humanAttacks}")
   }
 
   def getTurnMessage: String = {
-    if (game.getCurrentPlayer.contains(game.getPlayer1)) {
+    if (game.isHumanTurn) {
       if (game.isDefendState)
         "YOUR TURN: DEFEND"
       else
@@ -96,31 +96,29 @@ class GameController (game: GameInterface,
   }
 
   def takeCards(): Boolean = {
-    val canTake = game.isDefendState &&
-      game.getDefender == game.getPlayer1 && game.pendingAttack.isDefined
+    val canTake = game.canTake
 
     if (canTake) finishRound(false)
     canTake
   }
 
   def pass(): Boolean = {
-    val canPass = game.isAttackState &&
-      game.getAttacker == game.getPlayer1 && game.allCardsDefended
+    val canPass = game.canPass
 
     if (canPass) finishRound(true)
     canPass
   }
 
   def isHumanTurn: Boolean = {
-    game.getCurrentPlayer.contains(game.getPlayer1)
+    game.isHumanTurn
   }
 
-  def getPlayerHand: List[Card] = {
-    game.getPlayer1.getHand
+  def getPlayerHand: List[CardInterface] = {
+    game.humanHand
   }
 
   def finishRound(successfulDefense: Boolean): Unit = {
-    undoMechanism.doStep(new FinishRoundCommand(game, successfulDefense)).foreach { _ =>
+    undoMechanism.doStep(Command.finish(game, successfulDefense)).foreach { _ =>
       notifyObservers()
     }
   }
@@ -129,42 +127,11 @@ class GameController (game: GameInterface,
 
   def isGameFinished: Boolean = game.isFinished
 
-  def getTrumpCard: Card = game.getTrumpCard
+  def getTrumpCard: CardInterface = game.getTrumpCard
 
   def getCardsInDeck: Int = game.getCardsInDeck
 
-  def getOpponentCardsCount: Int = game.getPlayer2.getHandSize
+  def getOpponentCardsCount: Int = game.botHand.size
 
-  def getTable: List[(Card, Option[Card])] = game.getTable
-
-  def getAttackingCard: Option[Card] = game.getAttackingCard
-
-  def getDefendingCard: Option[Card] = game.getDefendingCard
-
-  private def getCardImagePath(card: Card): String = {
-    val suitName = card.suit match {
-      case "♥" => "hearts"
-      case "♦" => "diamonds"
-      case "♣" => "clubs"
-      case "♠" => "spades"
-    }
-    val rankName = card.rank match {
-      case 11 => "J"
-      case 12 => "Q"
-      case 13 => "K"
-      case 14 => "A"
-      case r => r.toString
-    }
-    s"/cards/${suitName}_${rankName}.png"
-  }
-
-  def getPlayerHandImagePaths: List[String] = {
-    game.getPlayer1.getHand.map(getCardImagePath)
-  }
-
-  def getTableImagePaths: List[(String, Option[String])] = {
-    game.getTable.map { case (attack, defend) =>
-      (getCardImagePath(attack), defend.map(getCardImagePath))
-    }
-  }
+  def getTable: List[(CardInterface, Option[CardInterface])] = game.getTable
 }

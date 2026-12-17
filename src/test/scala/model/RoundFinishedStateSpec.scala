@@ -1,3 +1,5 @@
+package model
+
 
 import model.*
 import org.scalatest.funsuite.AnyFunSuite
@@ -14,7 +16,7 @@ class RoundFinishedStateSpec extends AnyFunSuite {
   }
 
   test("should print a message when trying to play a card") {
-    val game = Game.startGame()
+    val game = Game.deal()
     val state = new RoundFinishedState
     val card = game.player1.getHand.head
 
@@ -26,7 +28,7 @@ class RoundFinishedStateSpec extends AnyFunSuite {
     output.toString should include ("Round is finished!")
   }
   test("return None as current player") {
-    val game = Game.startGame()
+    val game = Game.deal()
     val state = new RoundFinishedState()
 
     state.currentPlayer(game) shouldBe None

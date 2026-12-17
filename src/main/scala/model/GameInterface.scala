@@ -1,30 +1,33 @@
 package model
 
-trait GameInterface {
-  def result: GameResult
-  def isFinished: Boolean
-  def playCard(card: Card): Unit
-  def finishRound(successfulDefense: Boolean): Unit
-  def canAttack(card: Card): Boolean
-  def pendingAttack: Option[Card]
+trait ReversibleGame {
   def createBackup(): GameBackup
   def restoreBackup(backup: GameBackup): Unit
-  def allCardsDefended: Boolean
+}
 
-  def getPlayer1: Player
-  def getPlayer2: Player
+trait CardPlay extends ReversibleGame {
+  def playAt(index: Int): Option[CardInterface]
+}
+
+trait RoundEnd extends ReversibleGame {
+  def isFinished: Boolean
+  def finishRound(successfulDefense: Boolean): Unit
+}
+
+trait GameInterface extends CardPlay with RoundEnd {
+  def result: GameResult
+  def humanHand: List[Card]
+  def botHand: List[Card]
+  def isHumanTurn: Boolean
+  def isBotTurn: Boolean
+  def humanAttacks: Boolean
+  def isDefendState: Boolean
+  def canTake: Boolean
+  def canPass: Boolean
+  def canAttack(card: Card): Boolean
+  def pendingAttack: Option[Card]
+  def allCardsDefended: Boolean
   def getTrumpCard: Card
   def getCardsInDeck: Int
   def getTable: List[(Card, Option[Card])]
-  def getAttackingCard: Option[Card]
-  def getDefendingCard: Option[Card]
-  def getAttacker: Player
-  def getDefender: Player
-
-  def getCurrentPlayer: Option[Player]
-
-  def isAttackState: Boolean
-  def isDefendState: Boolean
-
-  def getTrumpSuit: String
 }

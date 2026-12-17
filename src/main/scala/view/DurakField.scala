@@ -1,39 +1,39 @@
 package view
 
-import model.Card
+import model.CardInterface
 
 object DurakField {
   def displayField(
-    trumpCard: Card,
+    trumpCard: CardInterface,
     cardsInDeck: Int,
     opponentCardsCount: Int,
-    attackingCard: Option[Card],
-    defendingCard: Option[Card],
-    playerHand: List[Card]
+    attackingCard: Option[CardInterface],
+    defendingCard: Option[CardInterface],
+    playerHand: List[CardInterface]
   ): String = renderField(
     trumpCard, cardsInDeck, opponentCardsCount,
     List(attackingCard -> defendingCard).filterNot(_ == (None -> None)), playerHand
   )
 
   def displayField(
-    trumpCard: Card,
+    trumpCard: CardInterface,
     cardsInDeck: Int,
     opponentCardsCount: Int,
-    table: List[(Card, Option[Card])],
-    playerHand: List[Card]
+    table: List[(CardInterface, Option[CardInterface])],
+    playerHand: List[CardInterface]
   ): String = {
     val pairs = table.map { case (attack, defense) => Some(attack) -> defense }
     renderField(trumpCard, cardsInDeck, opponentCardsCount, pairs, playerHand)
   }
 
   private def renderField(
-    trumpCard: Card,
+    trumpCard: CardInterface,
     cardsInDeck: Int,
     opponentCardsCount: Int,
-    table: List[(Option[Card], Option[Card])],
-    playerHand: List[Card]
+    table: List[(Option[CardInterface], Option[CardInterface])],
+    playerHand: List[CardInterface]
   ): String = {
-    def renderRow(cards: List[Option[Card]]): String =
+    def renderRow(cards: List[Option[CardInterface]]): String =
       cards.map { card =>
         val label = card.fold("-")(_.toString)
         f"$label%3s"

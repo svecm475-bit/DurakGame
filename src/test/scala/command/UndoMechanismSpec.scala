@@ -12,7 +12,7 @@ class UndoMechanismSpec extends AnyWordSpec with Matchers {
       val undoMechanism = new UndoMechanism()
       var value = 0
 
-      val command = new Command {
+      val command = new Command[Unit] {
         override def execute(): Option[Unit] = {
           value += 1
           Some(())
@@ -34,7 +34,7 @@ class UndoMechanismSpec extends AnyWordSpec with Matchers {
       val undoMechanism = new UndoMechanism()
       var undoCalled = false
 
-      val command = new Command {
+      val command = new Command[Unit] {
         override def execute(): Option[Unit] = None
 
         override def undo(): Unit = {
@@ -74,7 +74,7 @@ class UndoMechanismSpec extends AnyWordSpec with Matchers {
       val undo = new UndoMechanism()
       var count = 0
 
-      val command = new Command {
+      val command = new Command[Unit] {
         override def execute(): Option[Unit] = {
           count += 1
           if (count == 1) Some(()) else None

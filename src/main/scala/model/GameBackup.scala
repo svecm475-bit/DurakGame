@@ -1,6 +1,8 @@
 package model
 
-case class GameBackup (player1Hand: List[Card],
+sealed trait GameBackup
+
+private[model] final case class Snapshot (player1Hand: List[Card],
                   player2Hand: List[Card],
                   deckCards: List[Card],
                   discardCards: List[Card],
@@ -9,4 +11,4 @@ case class GameBackup (player1Hand: List[Card],
                   state: GameState,
                   attackingCard: Option[Card],
                   defendingCard: Option[Card],
-                  table: List[(Card, Option[Card])])
+                  table: List[(Card, Option[Card])]) extends GameBackup

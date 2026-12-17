@@ -1,7 +1,7 @@
 package view
 
 import controller.ControllerInterface
-import model.GameResult
+import model.{CardInterface, GameResult}
 import util.Observer
 
 import scalafx.application.Platform
@@ -15,15 +15,15 @@ import scalafx.scene.layout.StackPane
 import scalafx.scene.shape.Rectangle
 import scalafx.scene.paint.Color
 
-final class GUI(val controller: ControllerInterface) extends Observer {
-  val statusLabel = new Label()
-  val opponentLabel = new Label()
-  val deckLabel = new Label()
-  val trumpLabel = new Label()
+final class GUI(private[view] val controller: ControllerInterface) extends Observer {
+  private[view] val statusLabel = new Label()
+  private[view] val opponentLabel = new Label()
+  private[view] val deckLabel = new Label()
+  private[view] val trumpLabel = new Label()
 
-  val handBox = new HBox()
-  val tableBox = new HBox()
-  val root = new BorderPane()
+  private[view] val handBox = new HBox()
+  private[view] val tableBox = new HBox()
+  private[view] val root = new BorderPane()
 
   def show(stage: Stage): Unit = {
     handBox.alignment = Pos.Center
@@ -107,7 +107,7 @@ final class GUI(val controller: ControllerInterface) extends Observer {
   }
 
   // Update the displayed information
-  def refresh(): Unit = controller.synchronized {
+  private[view] def refresh(): Unit = controller.synchronized {
 
     // Update the game status and card counts
     statusLabel.text = controller.getResult match {
@@ -124,7 +124,7 @@ final class GUI(val controller: ControllerInterface) extends Observer {
     tableBox.children.clear()
 
     // Display all attacking and defending cards
-    controller.getTableImagePaths.foreach { pair =>
+    getTableImagePaths.foreach { pair =>
       val attackingCard = createCardImage(pair._1)
 
       val defendingCard = pair._2 match {
@@ -142,7 +142,7 @@ final class GUI(val controller: ControllerInterface) extends Observer {
 
     // Resolve the card against the current hand when the button is clicked.
     var index = 0
-    controller.getPlayerHandImagePaths.foreach { path =>
+    getPlayerHandImagePaths.foreach { path =>
       val cardImage = createCardImage(path)
 
       val cardIndex = index
@@ -189,4 +189,30 @@ final class GUI(val controller: ControllerInterface) extends Observer {
     }
   }
 
+  private def getCardImagePath(card: CardInterface): String = {
+    val suitName = card.suit match {
+      case "♥" => "hearts"
+      case "♦" => "diamonds"
+      case "♣" => "clubs"
+      case "♠" => "spades"
+    }
+    val rankName = card.rank match {
+      case 11 => "J"
+      case 12 => "Q"
+      case 13 => "K"
+      case 14 => "A"
+      case r => r.toString
+    }
+    s"/cards/${suitName}_${rankName}.png"
+  }
+
+  private def getPlayerHandImagePaths: List[String] = {
+    controller.getPlayerHand.map(getCardImagePath)
+  }
+
+  private def getTableImagePaths: List[(String, Option[String])] = {
+    controller.getTable.map { case (attack, defend) =>
+      (getCardImagePath(attack), defend.map(getCardImagePath))
+    }
+  }
 }

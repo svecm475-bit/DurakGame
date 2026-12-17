@@ -6,7 +6,7 @@ import util.Observer
 
 import scala.annotation.tailrec
 import scala.io.StdIn.readLine
-class TUI(val controller: ControllerInterface) extends Observer{
+class TUI(controller: ControllerInterface) extends Observer{
 
   def displayGame(): Unit = controller.synchronized {
     print("\u001b[H\u001b[2J")

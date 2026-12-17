@@ -1,11 +1,11 @@
-import controller.GameController
-import model.Game
+import controller.{ControllerInterface, GameController}
+import model.{EasyStrategy, Game}
 import scalafx.stage.Stage
 import view.{GUI, TUI}
 
 object DurakApplication {
   def open(stage: Stage): TUI = {
-    val controller = new GameController(Game.startGame())
+    val controller: ControllerInterface = new GameController(Game.startGame(), new EasyStrategy)
     val tui = new TUI(controller)
     controller.add(tui)
     new GUI(controller).show(stage)

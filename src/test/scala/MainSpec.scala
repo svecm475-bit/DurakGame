@@ -34,7 +34,7 @@ class MainSpec extends AnyWordSpec with Matchers {
     }
 
     "run displayGame and gameLoop in a separate thread" in {
-      val controller = new GameController(Game.startGame())
+      val controller = new GameController(Game.startGame(), new EasyStrategy)
       val tui = new TUI(controller)
 
       val input = new java.io.ByteArrayInputStream(Array.emptyByteArray)
@@ -106,7 +106,7 @@ class MainSpec extends AnyWordSpec with Matchers {
         val stage = new Stage()
 
         val game = Game.startGame()
-        val controller = new GameController(game)
+        val controller = new GameController(game, new EasyStrategy)
         val gui = new GUI(controller)
 
         try {
@@ -115,7 +115,7 @@ class MainSpec extends AnyWordSpec with Matchers {
           stage.isShowing shouldBe true
           stage.getScene should not be null
 
-          val root = gui.root.delegate
+          val root = stage.getScene.getRoot.asInstanceOf[javafx.scene.layout.BorderPane]
 
           root.getTop shouldBe a[StackPane]
           root.getCenter shouldBe a[StackPane]
@@ -143,8 +143,8 @@ class MainSpec extends AnyWordSpec with Matchers {
           center should not be null
           bottom should not be null
 
-          gui.statusLabel.text.value shouldBe "YOUR TURN: ATTACK"
-          gui.handBox.children.size shouldBe game.player1.getHand.size
+          top.getChildren.get(0).asInstanceOf[javafx.scene.control.Label].getText shouldBe "YOUR TURN: ATTACK"
+          bottom.getChildren.get(1).asInstanceOf[javafx.scene.layout.HBox].getChildren.size shouldBe game.humanHand.size
 
         } finally {
           stage.close()

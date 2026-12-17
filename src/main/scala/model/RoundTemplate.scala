@@ -1,6 +1,6 @@
 package model
 
-abstract class RoundTemplate {
+private[model] abstract class RoundTemplate {
 
   final def finishRound(game: Game): Unit = {
     if (!game.isFinished) {

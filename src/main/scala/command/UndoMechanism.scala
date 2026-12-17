@@ -1,13 +1,11 @@
 package command
 
-import scala.util.{Try, Success, Failure}
-
-class UndoMechanism {
+private[command] final class UndoMechanism extends History {
   // Stores commands that can be undone
-  private var undoStack:List[Command] = List()
-  private var redoStack:List[Command] = List()
+  private var undoStack: List[Command[?]] = List()
+  private var redoStack: List[Command[?]] = List()
   // Executes a command and saves it in the undo history
-  def doStep(command: Command): Option[Unit] = {
+  def doStep[A](command: Command[A]): Option[A] = {
     val result = command.execute()
 
     result match {

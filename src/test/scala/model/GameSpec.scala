@@ -9,7 +9,7 @@ class GameSpec extends AnyWordSpec with Matchers {
   "Game" should {
 
     "start a new game with two players, a deck and a trump card" in {
-      val game = Game.startGame()
+      val game = Game.deal()
 
       game should not be null
       game.player1 should not be null
@@ -19,20 +19,20 @@ class GameSpec extends AnyWordSpec with Matchers {
     }
 
     "deal six cards to each player" in {
-      val game = Game.startGame()
+      val game = Game.deal()
 
       game.player1.hand.size shouldBe 6
       game.player2.hand.size shouldBe 6
     }
 
     "create two different players" in {
-      val game = Game.startGame()
+      val game = Game.deal()
 
       game.player1 should not be theSameInstanceAs(game.player2)
     }
 
     "leave cards in the deck after dealing" in {
-      val game = Game.startGame()
+      val game = Game.deal()
 
       game.deck.getSize shouldBe 24
       game.deck.list.last shouldBe game.trumpCard
@@ -80,7 +80,7 @@ class GameSpec extends AnyWordSpec with Matchers {
       game.defendingCard shouldBe Some(defendCard)
     }
     "limit throw-ins to six attacks and the defender's capacity" in {
-      val game = Game.startGame()
+      val game = Game.deal()
       val attack = Card(7, "♥")
       val defense = Card(10, "♥")
 
@@ -97,7 +97,7 @@ class GameSpec extends AnyWordSpec with Matchers {
     }
 
     "finish a round and start a new one" in {
-      val game = Game.startGame()
+      val game = Game.deal()
 
       game.playCard(game.player1.getHand.head)
       game.state shouldBe a[DefendState]
@@ -109,7 +109,7 @@ class GameSpec extends AnyWordSpec with Matchers {
       game.state shouldBe a[AttackState]
     }
     "finish a round with successful defense" in {
-      val game = Game.startGame()
+      val game = Game.deal()
 
       val originalDefender = game.defender
 
@@ -123,7 +123,7 @@ class GameSpec extends AnyWordSpec with Matchers {
       game.state shouldBe a[AttackState]
     }
     "finish a round with failed defense" in {
-      val game = Game.startGame()
+      val game = Game.deal()
 
       val originalAttacker = game.attacker
       val originalDefender = game.defender
@@ -141,7 +141,7 @@ class GameSpec extends AnyWordSpec with Matchers {
       game.state shouldBe a[AttackState]
     }
     "restore the previous game state" in {
-      val game = Game.startGame()
+      val game = Game.deal()
       val backup = game.createBackup()
 
       game.player1.playCard(0)

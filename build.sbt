@@ -6,6 +6,7 @@ lazy val root = (project in file("."))
     libraryDependencies ++= Seq(
       //You can add library dependencies here, for example,
       "org.scalatest" %% "scalatest" % "3.2.19" % Test,
+      "org.scalamock" %% "scalamock" % "7.5.0" % Test,
       "org.scalameta" %% "munit" % "1.3.6" % Test,
       "org.scalafx" %% "scalafx" % "27.0.0-R39"
     ),
@@ -15,8 +16,8 @@ lazy val root = (project in file("."))
     Test / fork := true,
     // Run every discovered suite instead of sbt's incremental testQuick task.
     Test / test := (Test / testFull).value,
-    // Keep instrumentation data in the standard project target directory.
-    coverageDataDir := baseDirectory.value / "target" / s"scala-${scalaVersion.value}"
+    // Keep measurements separate from mutation runs in the same sbt session.
+    coverageDataDir := baseDirectory.value / "target" / s"scala-${scalaVersion.value}" / "coverageAll"
   )
 
-addCommandAlias("coverageAll", "clean; coverage; Compile / compile; Test / testFull; coverageReport")
+addCommandAlias("coverageAll", "clean; coverage; Compile / compile; Test / testFull; coverageReport; reload")

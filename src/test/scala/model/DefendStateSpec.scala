@@ -1,3 +1,5 @@
+package model
+
 
 import model.*
 import org.scalatest.funsuite.AnyFunSuite
@@ -24,7 +26,7 @@ class DefendStateSpec extends AnyFunSuite {
   }
 
   test("should set the defending card when playing a card") {
-    val game = Game.startGame()
+    val game = Game.deal()
     val state = new DefendState
     val card = game.player1.getHand.head
 
@@ -57,7 +59,7 @@ class DefendStateSpec extends AnyFunSuite {
   }
 
   test("leave the table and state unchanged when there is no pending attack") {
-    val game = Game.startGame()
+    val game = Game.deal()
     game.state = new DefendState()
     val before = game.createBackup()
 

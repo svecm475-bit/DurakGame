@@ -1,6 +1,6 @@
 package model
 
-class DefendState extends GameState {
+private[model] class DefendState extends GameState {
   override def handle(event: GameEvent): GameState =
     event match {
       case CardDefended => new AttackState()

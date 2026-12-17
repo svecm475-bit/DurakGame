@@ -1,6 +1,6 @@
 package model
 
-class Game (val player1: Player,
+private[model] final class Game (val player1: Player,
             val player2: Player,
             val deck: Deck,
             val trumpCard: Card,
@@ -60,8 +60,8 @@ class Game (val player1: Player,
 
   def pendingAttack: Option[Card] = table.collectFirst { case (attack, None) => attack }
 
-  def createBackup(): GameBackup = {
-    GameBackup(
+  def createBackup(): Snapshot = {
+    Snapshot(
       player1Hand = player1.getHand,
       player2Hand = player2.getHand,
       deckCards = deck.list,
@@ -74,7 +74,8 @@ class Game (val player1: Player,
       table = table
     )
   }
-  def restoreBackup(backup: GameBackup): Unit = {
+  def restoreBackup(saved: GameBackup): Unit = {
+    val backup: Snapshot = saved match { case snapshot: Snapshot => snapshot }
     player1.hand = backup.player1Hand
     player2.hand = backup.player2Hand
     deck.list = backup.deckCards
@@ -88,39 +89,37 @@ class Game (val player1: Player,
   }
   def allCardsDefended: Boolean = table.nonEmpty && pendingAttack.isEmpty
 
-  def getPlayer1: Player = player1
+  def humanHand: List[Card] = player1.getHand
+  def botHand: List[Card] = player2.getHand
+  def isHumanTurn: Boolean = state.currentPlayer(this).contains(player1)
+  def isBotTurn: Boolean = state.currentPlayer(this).contains(player2)
+  def humanAttacks: Boolean = attacker == player1
+  def isDefendState: Boolean = state.isInstanceOf[DefendState]
+  def canTake: Boolean = isDefendState && defender == player1 && pendingAttack.isDefined
+  def canPass: Boolean = state.isInstanceOf[AttackState] && humanAttacks && allCardsDefended
 
-  def getPlayer2: Player = player2
-  
+  def playAt(index: Int): Option[Card] = {
+    for {
+      player <- state.currentPlayer(this)
+      selected <- player.getHand.lift(index)
+      if (if (isDefendState) pendingAttack.exists(selected.canBeat(_, trumpCard.suit))
+          else canAttack(selected))
+      played <- player.playCard(index)
+    } yield {
+      playCard(played)
+      played
+    }
+  }
+
   def getTrumpCard: Card = trumpCard
-
   def getCardsInDeck: Int = deck.getSize
-
   def getTable: List[(Card, Option[Card])] = table
-
-  def getAttackingCard: Option[Card] = attackingCard
-
-  def getDefendingCard: Option[Card] = defendingCard
-
-  def getAttacker: Player = attacker
-
-  def getDefender: Player = defender
-
-  def getCurrentPlayer: Option[Player] =
-    state.currentPlayer(this)
-
-  def isAttackState: Boolean =
-    state.isInstanceOf[AttackState]
-
-  def isDefendState: Boolean =
-    state.isInstanceOf[DefendState]
-
-  def getTrumpSuit: String =
-    trumpCard.suit
 }
 
 object Game {
-  def startGame(): Game = {
+  def startGame(): GameInterface = deal()
+
+  private[model] def deal(): Game = {
     val player1 = new Player(List.empty[Card])
     val player2 = new Player(List.empty[Card])
     val deck = Deck.createFull36Deck()

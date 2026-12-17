@@ -7,7 +7,7 @@ class RoundTemplateSpec extends AnyWordSpec with Matchers {
 
   "SuccessfulDefense" should {
     "finish the round and switch player roles" in {
-      val game = Game.startGame()
+      val game = Game.deal()
 
       val originalAttacker = game.attacker
       val originalDefender = game.defender
@@ -30,7 +30,7 @@ class RoundTemplateSpec extends AnyWordSpec with Matchers {
   }
   "FailedDefense" should {
     "finish the round without switching player roles" in {
-      val game = Game.startGame()
+      val game = Game.deal()
 
       val originalAttacker = game.attacker
       val originalDefender = game.defender

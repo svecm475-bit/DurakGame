@@ -1,6 +1,6 @@
 package model
 
-class RoundFinishedState extends GameState {
+private[model] class RoundFinishedState extends GameState {
   override def handle(event: GameEvent): GameState =
     event match {
       case RoundStarted => new AttackState()

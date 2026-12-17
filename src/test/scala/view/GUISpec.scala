@@ -2,6 +2,7 @@ package view
 
 import controller.GameController
 import model.*
+import model.GuiGames.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import javafx.scene.control.{Button as JavaButton, Label as JavaLabel}
@@ -12,30 +13,6 @@ import scalafx.stage.Stage
 class GUISpec extends AnyWordSpec with Matchers {
 
   import FxTestRuntime.{run as onFxThread}
-
-  private def createGame(): Game = {
-    val player1 = new Player(List(
-      Card(6, "♥"),
-      Card(7, "♣")
-    ))
-
-    val player2 = new Player(List(
-      Card(8, "♥")
-    ))
-
-    val deck = new Deck(List(
-      Card(9, "♣"),
-      Card(10, "♣"),
-      Card(11, "♠"),
-      Card(12, "♣"),
-      Card(13, "♣"),
-      Card(10, "♦"),
-      Card(11, "♦"),
-      Card(12, "♦")
-    ))
-
-    new Game(player1, player2, deck, Card(14, "♠"))
-  }
 
   private def zoneContent(node: javafx.scene.Node): JavaVBox = {
     node.asInstanceOf[JavaStackPane]
@@ -55,7 +32,7 @@ class GUISpec extends AnyWordSpec with Matchers {
 
     "initialize and display the game" in {
       val game = createGame()
-      val controller = new GameController(game)
+      val controller = new GameController(game, new EasyStrategy)
 
       onFxThread {
         val stage = new Stage()
@@ -93,7 +70,7 @@ class GUISpec extends AnyWordSpec with Matchers {
 
     "display attacking and defending cards on the table" in {
       val game = createGame()
-      val controller = new GameController(game)
+      val controller = new GameController(game, new EasyStrategy)
 
       onFxThread {
         val stage = new Stage()
@@ -101,11 +78,7 @@ class GUISpec extends AnyWordSpec with Matchers {
         gui.show(stage)
 
         try {
-          game.table = List(Card(6, "♥") -> None)
-          game.state = new DefendState()
-          game.attacker = game.player1
-          game.defender = game.player2
-
+          game.playAt(0) shouldBe Some(Card(6, "♥"))
           gui.refresh()
 
           gui.tableBox.children.size shouldBe 2
@@ -114,12 +87,13 @@ class GUISpec extends AnyWordSpec with Matchers {
             .asInstanceOf[JavaImageView]
 
           attackImage.getImage should not be null
+          attackImage.isPreserveRatio shouldBe true
 
           gui.tableBox.delegate.getChildren.get(1)
             .asInstanceOf[JavaLabel]
             .getText shouldBe "-"
 
-          game.table = List(Card(6, "♥") -> Some(Card(8, "♥")))
+          game.playAt(0) shouldBe Some(Card(8, "♥"))
           gui.refresh()
 
           gui.tableBox.children.size shouldBe 2
@@ -138,7 +112,7 @@ class GUISpec extends AnyWordSpec with Matchers {
 
     "play a card when its image is clicked" in {
       val game = createGame()
-      val controller = new GameController(game)
+      val controller = new GameController(game, new EasyStrategy)
 
       onFxThread {
         val stage = new Stage()
@@ -152,8 +126,8 @@ class GUISpec extends AnyWordSpec with Matchers {
           cardImage.getOnMouseClicked should not be null
           cardImage.getOnMouseClicked.handle(null)
 
-          game.player1.getHand shouldBe List(Card(7, "♣"))
-          game.table shouldBe List(Card(6, "♥") -> Some(Card(8, "♥")))
+          game.humanHand shouldBe List(Card(7, "♣"))
+          game.getTable shouldBe List(Card(6, "♥") -> Some(Card(8, "♥")))
           gui.handBox.children.size shouldBe 1
           gui.tableBox.children.size shouldBe 2
         } finally {
@@ -164,7 +138,7 @@ class GUISpec extends AnyWordSpec with Matchers {
 
     "ignore unavailable actions and replay moves through the action buttons" in {
       val game = createGame()
-      val controller = new GameController(game)
+      val controller = new GameController(game, new EasyStrategy)
 
       onFxThread {
         val stage = new Stage()
@@ -182,28 +156,28 @@ class GUISpec extends AnyWordSpec with Matchers {
           val defense = Card(8, "♥")
           controller.processPlayingCard(0) shouldBe Some(attack)
           controller.processBotMove()
-          game.table shouldBe List(attack -> Some(defense))
+          game.getTable shouldBe List(attack -> Some(defense))
 
           buttons("Undo").fire()
-          game.table shouldBe List(attack -> None)
+          game.getTable shouldBe List(attack -> None)
           gui.statusLabel.text.value shouldBe "BOT'S TURN"
           val awaitingDefense = game.createBackup()
           gui.handBox.delegate.getChildren.get(0).asInstanceOf[JavaImageView]
             .getOnMouseClicked.handle(null)
           game.createBackup() shouldBe awaitingDefense
           buttons("Redo").fire()
-          game.table shouldBe List(attack -> Some(defense))
+          game.getTable shouldBe List(attack -> Some(defense))
           gui.statusLabel.text.value shouldBe "YOUR TURN: ATTACK"
 
           buttons("Pass").fire()
-          game.discardPile should contain allOf (attack, defense)
-          game.attacker shouldBe game.player2
-          game.table shouldBe List(Card(10, "♦") -> None)
+          discarded(game) should contain allOf (attack, defense)
+          game.humanAttacks shouldBe false
+          game.getTable shouldBe List(Card(10, "♦") -> None)
           gui.statusLabel.text.value shouldBe "YOUR TURN: DEFEND"
 
           buttons("Take cards").fire()
-          game.player1.getHand should contain(Card(10, "♦"))
-          game.table shouldBe List(Card(11, "♦") -> None)
+          game.humanHand should contain(Card(10, "♦"))
+          game.getTable shouldBe List(Card(11, "♦") -> None)
         } finally {
           stage.close()
         }
@@ -221,8 +195,8 @@ class GUISpec extends AnyWordSpec with Matchers {
 
       onFxThread {
         cases.foreach { case (humanHand, botHand, expected) =>
-          val game = new Game(new Player(humanHand), new Player(botHand), new Deck(Nil), Card(14, "♠"))
-          val controller = new GameController(game)
+          val game = endgame(humanHand, botHand)
+          val controller = new GameController(game, new EasyStrategy)
           val stage = new Stage()
           val gui = new GUI(controller)
           gui.show(stage)
@@ -243,7 +217,7 @@ class GUISpec extends AnyWordSpec with Matchers {
 
     "refresh after an observed move and unsubscribe when the stage closes" in {
       val game = createGame()
-      val controller = new GameController(game)
+      val controller = new GameController(game, new EasyStrategy)
 
       val (gui, stage) = onFxThread {
         val stage = new Stage()
@@ -272,7 +246,7 @@ class GUISpec extends AnyWordSpec with Matchers {
 
       onFxThread {
         // The model changes, but the closed GUI must not refresh.
-        game.player1.getHand.size shouldBe 2
+        game.humanHand.size shouldBe 2
         gui.handBox.children.size shouldBe handSizeAfterClose
       }
     }

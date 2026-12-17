@@ -1,7 +1,7 @@
 package model
 
 // case class automatically generates getters (val), equals, hashCode, toString, and copy methods
-case class Card(rank: Int, suit: String) {
+case class Card(rank: Int, suit: String) extends CardInterface {
   def canBeat(other: Card, trumpSuit: String): Boolean = {
     other.suit == this.suit && other.rank < this.rank || this.suit == trumpSuit && other.suit != trumpSuit
   }

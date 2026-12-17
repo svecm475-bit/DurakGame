@@ -1,6 +1,6 @@
 package model
 
-trait GameState { //interface
+private[model] trait GameState { //interface
   // Handles an event and returns the resulting game state.
   def handle(event: GameEvent) : GameState
   // Executes a card play according to the current game state.

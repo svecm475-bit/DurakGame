@@ -1,6 +1,6 @@
 package model
 
-class Deck(var list: List[Card]) {
+private[model] class Deck(var list: List[Card]) {
   def getSize: Int = {
     list.size
   }
@@ -25,7 +25,7 @@ class Deck(var list: List[Card]) {
     trumpCard
   }
 }
-object Deck {
+private[model] object Deck {
   // Method to create a standard 36-card deck using for-expression
   def createFull36Deck(): Deck ={
     val suits = List("♥", "♦", "♣", "♠")
