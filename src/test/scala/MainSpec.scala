@@ -1,4 +1,8 @@
-import controller.GameController
+import com.google.inject.Guice
+import net.codingwell.scalaguice.InjectorExtensions.*
+import command.History
+import util.ObservableInterface
+import controller.ControllerInterface
 import model.*
 import view.*
 import org.scalatest.matchers.should.Matchers
@@ -15,6 +19,35 @@ import java.util.concurrent.{FutureTask, TimeUnit}
 class MainSpec extends AnyWordSpec with Matchers {
 
   "The application" should {
+
+    "share one session per injector and isolate independent games" in {
+      val first = Guice.createInjector(new DurakModule)
+      val second = Guice.createInjector(new DurakModule)
+      val controller = first.instance[ControllerInterface]
+      val game = first.instance[GameInterface]
+      val history = first.instance[History]
+      val observable = first.instance[ObservableInterface]
+      assert(first.instance[ControllerInterface] eq controller)
+      assert(first.instance[GameInterface] eq game)
+      assert(first.instance[History] eq history)
+      assert(first.instance[ObservableInterface] eq observable)
+      assert(first.instance[TUI] eq first.instance[TUI])
+      assert(second.instance[ControllerInterface] ne controller)
+      assert(second.instance[GameInterface] ne game)
+      assert(second.instance[History] ne history)
+      assert(second.instance[ObservableInterface] ne observable)
+
+      val hand = game.humanHand
+      val output = new java.io.ByteArrayOutputStream()
+      Console.withOut(output) {
+        controller.processPlayingCard(0) shouldBe Some(hand.head)
+      }
+      output.toString should include("BOT'S TURN")
+      game.humanHand shouldBe hand.tail
+      second.instance[GameInterface].getTable shouldBe empty
+      history.undoStep()
+      game.humanHand shouldBe hand
+    }
 
     "open a window using the game controller" in {
       FxTestRuntime.run {
@@ -34,8 +67,8 @@ class MainSpec extends AnyWordSpec with Matchers {
     }
 
     "run displayGame and gameLoop in a separate thread" in {
-      val controller = new GameController(Game.startGame(), new EasyStrategy)
-      val tui = new TUI(controller)
+      val controller = ControllerInterface(GameInterface.startGame(), BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
+      val tui = TUI(controller)
 
       val input = new java.io.ByteArrayInputStream(Array.emptyByteArray)
 
@@ -102,14 +135,15 @@ class MainSpec extends AnyWordSpec with Matchers {
     }
 
     "open a window using the same game as the terminal view" in {
-      FxTestRuntime.run {
-        val stage = new Stage()
+      val stage = FxTestRuntime.run(new Stage())
+      try {
+        val handBox = FxTestRuntime.run {
+          val injector = Guice.createInjector(new DurakModule)
+          val game = injector.instance[GameInterface]
+          val gui = injector.instance[GUI]
+          assert(gui eq injector.instance[GUI])
+          val tui = injector.instance[TUI]
 
-        val game = Game.startGame()
-        val controller = new GameController(game, new EasyStrategy)
-        val gui = new GUI(controller)
-
-        try {
           gui.show(stage)
 
           stage.isShowing shouldBe true
@@ -146,11 +180,17 @@ class MainSpec extends AnyWordSpec with Matchers {
           top.getChildren.get(0).asInstanceOf[javafx.scene.control.Label].getText shouldBe "YOUR TURN: ATTACK"
           bottom.getChildren.get(1).asInstanceOf[javafx.scene.layout.HBox].getChildren.size shouldBe game.humanHand.size
 
-        } finally {
-          stage.close()
+          Console.withIn(new java.io.ByteArrayInputStream("play\n0\nq\n".getBytes(UTF_8))) {
+            tui.gameLoop()
+          }
+          game.humanHand.size shouldBe 5
+          bottom.getChildren.get(1).asInstanceOf[javafx.scene.layout.HBox]
         }
+        // Run after the refresh already queued by the controller notification.
+        FxTestRuntime.run(handBox.getChildren.size) shouldBe 5
+      } finally {
+        FxTestRuntime.run(stage.close())
       }
     }
   }
 }
-

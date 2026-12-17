@@ -1,5 +1,8 @@
 package model
 
+import shared.CardInterface as Card
+import model.impl.*
+
 object GuiGames {
   def endgame(human: List[Card], bot: List[Card]): GameInterface =
     new Game(new Player(human), new Player(bot), new Deck(Nil), Card(14, "♠"))

@@ -1,12 +1,13 @@
 package model
 
+import shared.CardInterface as Card
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatest.matchers.should.Matchers
 
 class BotStrategySpec extends AnyWordSpec with Matchers {
 
   "EasyStrategy" should {
-    val strategy = new EasyStrategy()
+    val strategy = BotStrategy.easy()
 
     "choose the first card when attacking" in {
       val hand = List(Card(7, "♥"), Card(8, "♠"))
@@ -31,7 +32,7 @@ class BotStrategySpec extends AnyWordSpec with Matchers {
   }
 
   "RandomStrategy" should {
-    val strategy = new RandomStrategy()
+    val strategy = BotStrategy.random()
 
     "choose a card from the hand when attacking" in {
       val hand = List(Card(7, "♥"), Card(8, "♠"))

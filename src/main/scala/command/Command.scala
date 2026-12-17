@@ -1,6 +1,7 @@
 package command
 
-import model.{CardInterface, CardPlay, RoundEnd}
+import shared.CardInterface
+import model.{CardPlay, RoundEnd}
 
 trait Command[A] {
   def execute(): Option[A]
@@ -9,8 +10,8 @@ trait Command[A] {
 
 object Command {
   def play(game: CardPlay, index: Int): Command[CardInterface] =
-    new PlayCardCommand(game, index)
+    new impl.PlayCardCommand(game, index)
 
   def finish(game: RoundEnd, successfulDefense: Boolean): Command[Unit] =
-    new FinishRoundCommand(game, successfulDefense)
+    new impl.FinishRoundCommand(game, successfulDefense)
 }

@@ -1,4 +1,6 @@
-package model
+package model.impl
+
+import shared.CardInterface as Card
 
 private[model] trait GameState { //interface
   // Handles an event and returns the resulting game state.

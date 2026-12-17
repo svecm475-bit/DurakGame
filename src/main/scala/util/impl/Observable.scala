@@ -1,4 +1,6 @@
-package util
+package util.impl
+
+import util.*
 
 private[util] class Observable extends ObservableInterface{
   private var observers = Vector.empty[Observer]

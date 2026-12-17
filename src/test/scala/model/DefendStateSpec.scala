@@ -1,7 +1,7 @@
 package model
 
-
-import model.*
+import shared.CardInterface as Card
+import model.impl.*
 import org.scalatest.funsuite.AnyFunSuite
 import org.scalatest.matchers.should.Matchers.*
 
@@ -68,4 +68,3 @@ class DefendStateSpec extends AnyFunSuite {
     game.createBackup() shouldBe before
   }
 }
-

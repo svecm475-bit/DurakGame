@@ -1,7 +1,8 @@
 package view
 
+import shared.{CardInterface as Card, GameResult}
+import view.impl.*
 import controller.ControllerInterface
-import model.Card
 import org.scalamock.scalatest.MockFactory
 import org.scalatest.wordspec.AnyWordSpec
 
@@ -19,7 +20,7 @@ class ViewMockSpec extends AnyWordSpec with MockFactory {
         (controller.processPlayingCard).expects(8).returning(None)
       }
       Console.withIn(new java.io.ByteArrayInputStream("play\n2\nplay\n8\nq\n".getBytes)) {
-        new TUI(controller).gameLoop()
+        TUI(controller).gameLoop()
       }
     }
   }
@@ -29,10 +30,10 @@ class ViewMockSpec extends AnyWordSpec with MockFactory {
       val controller = mock[ControllerInterface]
       val cards = List(Card(11, "♠"), Card(12, "♥"), Card(13, "♦"), Card(14, "♣"))
       FxTestRuntime.run {
-        val gui = new GUI(controller)
+        val gui = new GraphicalView(controller)
         val stage = new scalafx.stage.Stage()
         (controller.add).expects(gui)
-        (() => controller.getResult).expects().returning(model.GameResult.InProgress)
+        (() => controller.getResult).expects().returning(GameResult.InProgress)
         (() => controller.getTurnMessage).expects().returning("Ready")
         (() => controller.getOpponentCardsCount).expects().returning(3)
         (() => controller.getCardsInDeck).expects().returning(10)

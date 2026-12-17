@@ -2,14 +2,13 @@ package util
 
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
-import util.{Observable, Observer}
 
 class ObservableSpec extends AnyWordSpec with Matchers {
 
   "Observable" should {
 
     "remove an observer" in {
-      val observable = new Observable()
+      val observable = ObservableInterface.empty()
       var count = 0
 
       val observer = new Observer {

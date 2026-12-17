@@ -1,8 +1,8 @@
-
 package model
 
-import controller.GameController
-import model.*
+import shared.CardInterface as Card
+import model.impl.*
+import controller.ControllerInterface
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import view.TUI
@@ -21,10 +21,10 @@ class TUISpec extends AnyWordSpec with Matchers {
     new Game(human, bot, deck, trump)
   }
 
-  private def createTUI(): (Game, GameController, TUI) = {
+  private def createTUI(): (Game, ControllerInterface, TUI) = {
     val game = createGame()
-    val controller = new GameController(game, new EasyStrategy)
-    val tui = new TUI(controller)
+    val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
+    val tui = TUI(controller)
 
     (game, controller, tui)
   }
@@ -104,8 +104,8 @@ class TUISpec extends AnyWordSpec with Matchers {
       val game = new Game(human, bot, new Deck(Nil), Card(14, "♠"))
       game.attacker = bot
       game.defender = human
-      val controller = new GameController(game, new EasyStrategy)
-      val tui = new TUI(controller)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
+      val tui = TUI(controller)
       controller.processBotMove()
 
       val result = runCommands(tui, "4\nq\n")
@@ -119,13 +119,14 @@ class TUISpec extends AnyWordSpec with Matchers {
     "request an automatic response only after a card was successfully played" in {
       val game = createGame()
       var botMoves = 0
-      val controller = new GameController(game, new EasyStrategy) {
-        override def processBotMove(): Unit = {
+      val strategy = new BotStrategy {
+        def chooseCard(hand: List[Card], attack: Option[Card], trump: String): Option[Card] = {
           botMoves += 1
-          super.processBotMove()
+          BotStrategy.easy().chooseCard(hand, attack, trump)
         }
       }
-      val tui = new TUI(controller)
+      val controller = ControllerInterface(game, strategy, command.History.empty(), util.ObservableInterface.empty())
+      val tui = TUI(controller)
 
       runCommands(tui, "1\n99\nq\n") should include("Cannot play card")
       botMoves shouldBe 0
@@ -174,7 +175,7 @@ class TUISpec extends AnyWordSpec with Matchers {
       val bot = new Player(List(defense, Card(8, "♣")))
       val trump = Card(14, "♠")
       val game = new Game(human, bot, new Deck(List(trump)), trump)
-      val tui = new TUI(new GameController(game, new EasyStrategy))
+      val tui = TUI(ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty()))
 
       val result = runCommands(tui, "pass\n1\n0\n5\nq\n")
 
@@ -200,8 +201,8 @@ class TUISpec extends AnyWordSpec with Matchers {
       val human = new Player(List(attack))
       val bot = new Player(List(defense, Card(8, "♣")))
       val game = new Game(human, bot, new Deck(Nil), Card(14, "♠"))
-      val controller = new GameController(game, new EasyStrategy)
-      val tui = new TUI(controller)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
+      val tui = TUI(controller)
       controller.add(tui)
 
       val result = runCommands(tui, "play\n0\npass\nshow\n1\n4\n5\nplay\ntake\npass\nq\n")
@@ -238,10 +239,10 @@ class TUISpec extends AnyWordSpec with Matchers {
       draw.table = List(attack -> Some(defense))
       draw.finishRound(successfulDefense = true)
 
-      runCommands(new TUI(new GameController(defeat, new EasyStrategy)), "show\nq\n") should include(
+      runCommands(TUI(ControllerInterface(defeat, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())), "show\nq\n") should include(
         "========================\n      YOU LOSE!\n========================"
       )
-      runCommands(new TUI(new GameController(draw, new EasyStrategy)), "show\nq\n") should include(
+      runCommands(TUI(ControllerInterface(draw, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())), "show\nq\n") should include(
         "========================\n       DRAW!\n========================"
       )
     }
@@ -362,4 +363,3 @@ class TUISpec extends AnyWordSpec with Matchers {
     }
   }
 }
-

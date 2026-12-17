@@ -8,7 +8,5 @@ trait ObservableInterface {
   def notifyObservers(): Unit
 }
 object ObservableInterface {
-  def empty(): ObservableInterface = new Observable()
+  def empty(): ObservableInterface = new impl.Observable()
 }
-
-

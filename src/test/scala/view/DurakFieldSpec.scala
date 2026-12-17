@@ -1,9 +1,9 @@
 package view
 
-import model.Card
+import shared.CardInterface as Card
+import view.impl.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
-import view.DurakField
 
 class DurakFieldSpec extends  AnyWordSpec with Matchers {
   "Deck field" should {

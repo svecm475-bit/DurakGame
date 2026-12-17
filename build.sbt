@@ -4,7 +4,8 @@ lazy val root = (project in file("."))
   .settings(
     name := "Durak_game",
     libraryDependencies ++= Seq(
-      //You can add library dependencies here, for example,
+      "net.codingwell" %% "scala-guice" % "7.0.0",
+      "com.tngtech.archunit" % "archunit" % "1.5.1" % Test,
       "org.scalatest" %% "scalatest" % "3.2.19" % Test,
       "org.scalamock" %% "scalamock" % "7.5.0" % Test,
       "org.scalameta" %% "munit" % "1.3.6" % Test,

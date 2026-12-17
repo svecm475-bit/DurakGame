@@ -1,4 +1,6 @@
-package model
+package model.impl
+
+import shared.CardInterface as Card
 
 private[model] class Player(var hand: List[Card]) {
   def getHandSize: Int = {

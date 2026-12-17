@@ -1,14 +1,13 @@
-import controller.{ControllerInterface, GameController}
-import model.{EasyStrategy, Game}
+import com.google.inject.Guice
+import net.codingwell.scalaguice.InjectorExtensions.*
 import scalafx.stage.Stage
 import view.{GUI, TUI}
 
 object DurakApplication {
   def open(stage: Stage): TUI = {
-    val controller: ControllerInterface = new GameController(Game.startGame(), new EasyStrategy)
-    val tui = new TUI(controller)
-    controller.add(tui)
-    new GUI(controller).show(stage)
+    val injector = Guice.createInjector(new DurakModule)
+    val tui = injector.instance[TUI]
+    injector.instance[GUI].show(stage)
     tui
   }
 

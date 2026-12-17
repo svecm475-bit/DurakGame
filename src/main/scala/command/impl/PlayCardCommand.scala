@@ -1,6 +1,8 @@
-package command
+package command.impl
 
-import model.{CardPlay, GameBackup, CardInterface}
+import command.*
+import shared.CardInterface
+import model.{CardPlay, GameBackup}
 
 private[command] final class PlayCardCommand(game: CardPlay, index: Int) extends Command[CardInterface] {
   private var backup: Option[GameBackup] = None

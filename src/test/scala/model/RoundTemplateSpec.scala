@@ -1,5 +1,7 @@
 package model
 
+import shared.CardInterface as Card
+import model.impl.*
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatest.matchers.should.Matchers
 

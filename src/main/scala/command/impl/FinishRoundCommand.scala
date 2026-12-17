@@ -1,5 +1,6 @@
-package command
+package command.impl
 
+import command.*
 import model.{RoundEnd, GameBackup}
 
 private[command] final class FinishRoundCommand(game: RoundEnd, successfulDefense: Boolean) extends Command[Unit] {

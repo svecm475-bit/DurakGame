@@ -1,15 +1,18 @@
-package controller
+package controller.impl
 
+import controller.*
 import command.{Command, History}
-import model.{BotStrategy, CardInterface, GameInterface, GameResult}
+import model.{BotStrategy, GameInterface}
+import shared.{CardInterface, GameResult}
 import util.{ObservableInterface, Observer}
-
 import scala.util.{Failure, Success, Try}
 
-class GameController (game: GameInterface,
-                      botStrategy: BotStrategy) extends ControllerInterface {
-  private val undoMechanism = History.empty()
-  private val observable = ObservableInterface.empty()
+private[controller] final class GameController(
+  game: GameInterface,
+  botStrategy: BotStrategy,
+  undoMechanism: History,
+  observable: ObservableInterface
+) extends ControllerInterface {
 
   def add(observer: Observer): Unit =
     observable.add(observer)

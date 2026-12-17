@@ -7,5 +7,5 @@ trait History {
 }
 
 object History {
-  def empty(): History = new UndoMechanism()
+  def empty(): History = new impl.UndoMechanism()
 }

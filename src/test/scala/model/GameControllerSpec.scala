@@ -1,8 +1,8 @@
-
 package model
 
-import controller.GameController
-import model.{AttackState, Card, Deck, DefendState, Game, GameResult, Player}
+import shared.{CardInterface as Card, GameResult}
+import model.impl.*
+import controller.ControllerInterface
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import util.Observer
@@ -40,7 +40,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
 
     "report whose turn it is and reject the human playing or taking on the bot's turn" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
       controller.getTurnMessage shouldBe "YOUR TURN: ATTACK"
       controller.processPlayingCard(0) shouldBe Some(Card(7, "♥"))
       val botTurn = game.createBackup()
@@ -59,7 +59,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
 
     "show the actual hands and roles in the diagnostic output" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
       captureOutput(controller.debugPlayers()).linesIterator.toList shouldBe List(
         "Human hand: List(7♥, 8♣, 9♦)",
         "Bot hand: List(6♠, 10♥)",
@@ -74,7 +74,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
         override def playCard(index: Int): Option[Card] = throw new IllegalStateException("Card unavailable")
       }
       val failingGame = new Game(player, game.player2, game.deck, game.trumpCard)
-      val controller = new GameController(failingGame, new EasyStrategy)
+      val controller = ControllerInterface(failingGame, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
       val before = failingGame.createBackup()
       var updates = 0
       controller.add(new Observer {
@@ -99,7 +99,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
           hand.headOption
         }
       }
-      val controller = new GameController(game, strategy)
+      val controller = ControllerInterface(game, strategy, command.History.empty(), util.ObservableInterface.empty())
 
       val before = game.createBackup()
       controller.processBotMove()
@@ -128,7 +128,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
         override def chooseCard(hand: List[Card], pending: Option[Card], trump: String): Option[Card] =
           if (hand.contains(attack)) Some(attack) else Some(illegalThrowIn)
       }
-      val controller = new GameController(game, strategy)
+      val controller = ControllerInterface(game, strategy, command.History.empty(), util.ObservableInterface.empty())
 
       controller.processBotMove()
       controller.processPlayingCard(0) shouldBe Some(defense)
@@ -152,7 +152,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
       val strategy = new model.BotStrategy {
         override def chooseCard(hand: List[Card], attack: Option[Card], trump: String): Option[Card] = None
       }
-      val controller = new GameController(game, strategy)
+      val controller = ControllerInterface(game, strategy, command.History.empty(), util.ObservableInterface.empty())
       val before = game.createBackup()
 
       controller.processBotMove()
@@ -168,7 +168,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
       val strategy = new model.BotStrategy {
         override def chooseCard(hand: List[Card], attack: Option[Card], trump: String): Option[Card] = None
       }
-      val controller = new GameController(game, strategy)
+      val controller = ControllerInterface(game, strategy, command.History.empty(), util.ObservableInterface.empty())
       val before = game.createBackup()
       controller.takeCards() shouldBe false
       game.createBackup() shouldBe before
@@ -182,7 +182,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
 
     "return the player's hand" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       controller.getPlayerHand shouldBe List(
         Card(7, "♥"),
@@ -193,40 +193,40 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
 
     "return the trump card" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       controller.getTrumpCard shouldBe game.trumpCard
     }
 
     "return the number of cards in the deck" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       controller.getCardsInDeck shouldBe game.deck.getSize
     }
 
     "return the number of opponent cards" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       controller.getOpponentCardsCount shouldBe 2
     }
 
     "return an empty attacking card initially" in {
-      val controller = new GameController(createGame(), new EasyStrategy)
+      val controller = ControllerInterface(createGame(), BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       controller.getTable.lastOption.map(_._1) shouldBe None
     }
 
     "return an empty defending card initially" in {
-      val controller = new GameController(createGame(), new EasyStrategy)
+      val controller = ControllerInterface(createGame(), BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       controller.getTable.lastOption.flatMap(_._2) shouldBe None
     }
 
     "return the attacking card after it changes" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       val card = Card(7, "♥")
       game.playCard(card)
@@ -236,7 +236,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
 
     "return the defending card after it changes" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       val card = Card(8, "♥")
       game.playCard(Card(6, "♥"))
@@ -247,7 +247,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
 
     "play a valid card and update the game" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       val result = controller.processPlayingCard(0)
 
@@ -261,7 +261,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
 
     "play a valid card when the game is in DefendState" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       val attackCard = Card(7, "♥")
       val defendCard = Card(10, "♥")
@@ -280,7 +280,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
     }
 
     "notify observers after a successful move" in {
-      val controller = new GameController(createGame(), new EasyStrategy)
+      val controller = ControllerInterface(createGame(), BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       var notificationCount = 0
 
@@ -298,7 +298,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
 
     "not change the game when the card index is invalid" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       val originalHand = controller.getPlayerHand
 
@@ -310,7 +310,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
     }
 
     "not notify observers after an invalid move" in {
-      val controller = new GameController(createGame(), new EasyStrategy)
+      val controller = ControllerInterface(createGame(), BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       var notificationCount = 0
 
@@ -328,7 +328,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
 
     "finish a round and notify observers" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       game.table = List(Card(7, "♥") -> Some(Card(8, "♥")))
 
@@ -344,7 +344,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
 
     "undo the last played card" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       val originalHand = game.player1.getHand
 
@@ -362,7 +362,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
 
     "redo the last undone card" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       controller.processPlayingCard(0)
       controller.undo()
@@ -375,7 +375,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
 
     "print an error message for an invalid card" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       val output = new java.io.ByteArrayOutputStream()
 
@@ -386,8 +386,8 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
       output.toString("UTF-8") should include("Cannot play card")
     }
     "should handle undo failure" in {
-      val game = Game.startGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val game = GameInterface.startGame()
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       controller.processPlayingCard(0)
 
@@ -400,8 +400,8 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
       captureOutput(controller.undo()) should include("Undo failed")
     }
     "should handle redo failure" in {
-      val game = Game.startGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val game = GameInterface.startGame()
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       controller.processPlayingCard(0)
       controller.undo()
@@ -416,7 +416,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
     }
     "should handle playing card failure" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       val originalHand = game.player1.getHand
 
@@ -429,7 +429,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
     }
     "undo a successful human defense and restore the round" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       val attackCard = Card(7, "♥")
       val defendCard = Card(10, "♥")
@@ -454,7 +454,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
     }
     "bot should defend against a human attack" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       val attackCard = Card(7, "♥")
       val defendCard = Card(10, "♥")
@@ -479,7 +479,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
     }
     "bot should take cards when it cannot defend" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       val attackCard = Card(14, "♥")
 
@@ -515,7 +515,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
     }
     "let the bot open the next round after the human passes" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       val attackCard = Card(7, "♥")
       val defendCard = Card(10, "♥")
@@ -550,7 +550,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
       val unrelated = Card(9, "♠")
       val defenses = List(Card(10, "♥"), Card(11, "♣"), Card(8, "♦"))
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
       game.player1.hand = List(first, unrelated, second, third)
       game.player2.hand = defenses
 
@@ -590,7 +590,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
 
     "let the bot throw in a legal card and pass when its remaining cards cannot be played" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
       val first = Card(7, "♥")
       val second = Card(10, "♣")
       val unrelated = Card(9, "♠")
@@ -623,7 +623,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
 
     "record taking an entire table as one undoable round action" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
       val first = Card(7, "♥")
       val defense = Card(10, "♥")
       val second = Card(10, "♣")
@@ -658,7 +658,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
       val human = new Player(List(attack))
       val bot = new Player(List(defense, Card(8, "♣")))
       val game = new Game(human, bot, new Deck(Nil), Card(14, "♠"))
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
       controller.processPlayingCard(0) shouldBe Some(attack)
       controller.processBotMove()
       val beforeVictory = game.createBackup()
@@ -702,7 +702,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
       val game = new Game(human, bot, new Deck(Nil), Card(14, "♠"))
       game.attacker = bot
       game.defender = human
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
       controller.processBotMove()
       val beforeTake = game.createBackup()
 
@@ -720,7 +720,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
 
     "human should attack again after bot takes cards" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       val firstAttack = Card(14, "♥")
       val secondAttack = Card(9, "♣")
@@ -746,4 +746,3 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
     }
   }
 }
-

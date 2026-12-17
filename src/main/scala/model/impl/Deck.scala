@@ -1,4 +1,6 @@
-package model
+package model.impl
+
+import shared.CardInterface as Card
 
 private[model] class Deck(var list: List[Card]) {
   def getSize: Int = {
@@ -11,7 +13,7 @@ private[model] class Deck(var list: List[Card]) {
     val card = list.head
     // new list
     list = list.tail
-    // return model.Card
+    // return Card
     card
   }
   // Shuffles the remaining cards in the deck randomly
@@ -31,7 +33,7 @@ private[model] object Deck {
     val suits = List("♥", "♦", "♣", "♠")
     val ranks = (6 to 14).toList
 
-    // Generate all 36 model.Card objects by iterating over suits and ranks
+    // Generate all 36 Card objects by iterating over suits and ranks
     val allCards = for (suit <- suits; rank <- ranks) yield Card(rank,suit)
 
     new Deck(allCards)

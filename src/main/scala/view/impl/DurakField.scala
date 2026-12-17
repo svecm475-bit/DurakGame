@@ -1,8 +1,8 @@
-package view
+package view.impl
 
-import model.CardInterface
+import shared.CardInterface
 
-object DurakField {
+private[view] object DurakField {
   def displayField(
     trumpCard: CardInterface,
     cardsInDeck: Int,

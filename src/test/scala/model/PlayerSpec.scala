@@ -1,7 +1,7 @@
 package model
 
-
-import model.{Card, Deck, Player}
+import shared.CardInterface as Card
+import model.impl.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
@@ -118,4 +118,3 @@ class PlayerSpec extends AnyWordSpec with Matchers {
     }
   }
 }
-

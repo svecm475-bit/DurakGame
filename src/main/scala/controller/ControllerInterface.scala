@@ -1,6 +1,8 @@
 package controller
 
-import model.{CardInterface,GameResult}
+import command.History
+import model.{BotStrategy, GameInterface}
+import shared.{CardInterface, GameResult}
 import util.{Observer, ObservableInterface}
 
 trait ControllerInterface extends ObservableInterface {
@@ -16,6 +18,7 @@ trait ControllerInterface extends ObservableInterface {
   def getTurnMessage: String
 
   def takeCards(): Boolean
+  def finishRound(successfulDefense: Boolean): Unit
   def pass(): Boolean
 
   def isHumanTurn: Boolean
@@ -31,4 +34,10 @@ trait ControllerInterface extends ObservableInterface {
 
   def add(observer: Observer): Unit
   def remove(observer: Observer): Unit
+}
+
+object ControllerInterface {
+  def apply(game: GameInterface, strategy: BotStrategy, history: History,
+            observable: ObservableInterface): ControllerInterface =
+    new impl.GameController(game, strategy, history, observable)
 }

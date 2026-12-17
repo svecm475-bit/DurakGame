@@ -1,4 +1,5 @@
-package model
+package model.impl
+
 
 // Represents an event that can occur during the game.
 private[model] trait GameEvent

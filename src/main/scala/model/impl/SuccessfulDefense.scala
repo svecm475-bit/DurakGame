@@ -1,4 +1,5 @@
-package model
+package model.impl
+
 
 private[model] class SuccessfulDefense extends RoundTemplate {
   override protected def processCards(game: Game): Unit = {

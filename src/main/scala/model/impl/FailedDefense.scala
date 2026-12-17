@@ -1,4 +1,5 @@
-package model
+package model.impl
+
 
 private[model] class FailedDefense extends RoundTemplate {
 

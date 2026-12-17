@@ -1,6 +1,7 @@
 package model
 
-import model.{Card, Deck, Game, Player}
+import shared.CardInterface as Card
+import model.impl.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 

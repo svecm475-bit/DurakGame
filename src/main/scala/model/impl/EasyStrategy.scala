@@ -1,6 +1,9 @@
-package model
+package model.impl
 
-class EasyStrategy extends BotStrategy {
+import model.*
+import shared.CardInterface as Card
+
+private[model] final class EasyStrategy extends BotStrategy {
   override def chooseCard(hand: List[Card],
                           attackingCard: Option[Card],
                           trumpSuit: String

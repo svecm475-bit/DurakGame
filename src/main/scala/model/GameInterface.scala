@@ -1,12 +1,14 @@
 package model
 
+import shared.{CardInterface as Card, GameResult}
+
 trait ReversibleGame {
   def createBackup(): GameBackup
   def restoreBackup(backup: GameBackup): Unit
 }
 
 trait CardPlay extends ReversibleGame {
-  def playAt(index: Int): Option[CardInterface]
+  def playAt(index: Int): Option[Card]
 }
 
 trait RoundEnd extends ReversibleGame {
@@ -30,4 +32,8 @@ trait GameInterface extends CardPlay with RoundEnd {
   def getTrumpCard: Card
   def getCardsInDeck: Int
   def getTable: List[(Card, Option[Card])]
+}
+
+object GameInterface {
+  def startGame(): GameInterface = impl.Game.deal()
 }

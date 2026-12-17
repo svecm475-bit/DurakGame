@@ -1,4 +1,7 @@
-package model
+package model.impl
+
+import model.*
+import shared.{CardInterface as Card, GameResult}
 
 private[model] final class Game (val player1: Player,
             val player2: Player,
@@ -116,9 +119,7 @@ private[model] final class Game (val player1: Player,
   def getTable: List[(Card, Option[Card])] = table
 }
 
-object Game {
-  def startGame(): GameInterface = deal()
-
+private[model] object Game {
   private[model] def deal(): Game = {
     val player1 = new Player(List.empty[Card])
     val player2 = new Player(List.empty[Card])

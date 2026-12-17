@@ -1,4 +1,6 @@
-package model
+package model.impl
+
+import shared.CardInterface as Card
 
 private[model] class DefendState extends GameState {
   override def handle(event: GameEvent): GameState =

@@ -1,4 +1,6 @@
-package command
+package command.impl
+
+import command.*
 
 private[command] final class UndoMechanism extends History {
   // Stores commands that can be undone

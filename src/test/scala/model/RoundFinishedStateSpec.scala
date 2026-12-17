@@ -1,7 +1,6 @@
 package model
 
-
-import model.*
+import model.impl.*
 import org.scalatest.funsuite.AnyFunSuite
 import org.scalatest.matchers.should.Matchers.*
 
@@ -34,4 +33,3 @@ class RoundFinishedStateSpec extends AnyFunSuite {
     state.currentPlayer(game) shouldBe None
   }
 }
-

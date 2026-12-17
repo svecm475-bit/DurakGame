@@ -1,6 +1,8 @@
 package view
 
-import controller.GameController
+import shared.CardInterface as Card
+import view.impl.*
+import controller.ControllerInterface
 import model.*
 import model.GuiGames.*
 import org.scalatest.matchers.should.Matchers
@@ -21,7 +23,7 @@ class GUISpec extends AnyWordSpec with Matchers {
       .asInstanceOf[JavaVBox]
   }
 
-  private def actionButtons(gui: GUI): List[JavaButton] = {
+  private def actionButtons(gui: GraphicalView): List[JavaButton] = {
     val bottom = zoneContent(gui.root.delegate.getBottom)
     val actions = bottom.getChildren.get(2).asInstanceOf[JavaHBox]
     val children = actions.getChildren
@@ -32,11 +34,11 @@ class GUISpec extends AnyWordSpec with Matchers {
 
     "initialize and display the game" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       onFxThread {
         val stage = new Stage()
-        val gui = new GUI(controller)
+        val gui = new GraphicalView(controller)
         gui.show(stage)
 
         try {
@@ -70,11 +72,11 @@ class GUISpec extends AnyWordSpec with Matchers {
 
     "display attacking and defending cards on the table" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       onFxThread {
         val stage = new Stage()
-        val gui = new GUI(controller)
+        val gui = new GraphicalView(controller)
         gui.show(stage)
 
         try {
@@ -112,11 +114,11 @@ class GUISpec extends AnyWordSpec with Matchers {
 
     "play a card when its image is clicked" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       onFxThread {
         val stage = new Stage()
-        val gui = new GUI(controller)
+        val gui = new GraphicalView(controller)
         gui.show(stage)
 
         try {
@@ -138,11 +140,11 @@ class GUISpec extends AnyWordSpec with Matchers {
 
     "ignore unavailable actions and replay moves through the action buttons" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       onFxThread {
         val stage = new Stage()
-        val gui = new GUI(controller)
+        val gui = new GraphicalView(controller)
         gui.show(stage)
 
         try {
@@ -196,9 +198,9 @@ class GUISpec extends AnyWordSpec with Matchers {
       onFxThread {
         cases.foreach { case (humanHand, botHand, expected) =>
           val game = endgame(humanHand, botHand)
-          val controller = new GameController(game, new EasyStrategy)
+          val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
           val stage = new Stage()
-          val gui = new GUI(controller)
+          val gui = new GraphicalView(controller)
           gui.show(stage)
 
           try {
@@ -217,11 +219,11 @@ class GUISpec extends AnyWordSpec with Matchers {
 
     "refresh after an observed move and unsubscribe when the stage closes" in {
       val game = createGame()
-      val controller = new GameController(game, new EasyStrategy)
+      val controller = ControllerInterface(game, BotStrategy.easy(), command.History.empty(), util.ObservableInterface.empty())
 
       val (gui, stage) = onFxThread {
         val stage = new Stage()
-        val gui = new GUI(controller)
+        val gui = new GraphicalView(controller)
         gui.show(stage)
         (gui, stage)
       }
@@ -252,5 +254,3 @@ class GUISpec extends AnyWordSpec with Matchers {
     }
   }
 }
-    
-

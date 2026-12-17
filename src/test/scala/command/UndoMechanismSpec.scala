@@ -1,4 +1,3 @@
-
 package command
 
 import org.scalatest.matchers.should.Matchers
@@ -9,7 +8,7 @@ class UndoMechanismSpec extends AnyWordSpec with Matchers {
   "UndoMechanism" should {
 
     "execute a command and undo it" in {
-      val undoMechanism = new UndoMechanism()
+      val undoMechanism = History.empty()
       var value = 0
 
       val command = new Command[Unit] {
@@ -31,7 +30,7 @@ class UndoMechanismSpec extends AnyWordSpec with Matchers {
     }
 
     "not save a failed command in undo history" in {
-      val undoMechanism = new UndoMechanism()
+      val undoMechanism = History.empty()
       var undoCalled = false
 
       val command = new Command[Unit] {
@@ -50,7 +49,7 @@ class UndoMechanismSpec extends AnyWordSpec with Matchers {
     }
 
     "handle undo when history is empty" in {
-      val undoMechanism = new UndoMechanism()
+      val undoMechanism = History.empty()
       val output = new java.io.ByteArrayOutputStream()
 
       Console.withOut(output) {
@@ -60,18 +59,18 @@ class UndoMechanismSpec extends AnyWordSpec with Matchers {
       output.toString("UTF-8") should include("Nothing to undo")
     }
     "do nothing when redo stack is empty" in {
-      val undoMechanism = new UndoMechanism()
+      val undoMechanism = History.empty()
 
       val output = new java.io.ByteArrayOutputStream()
       Console.withOut(output)(undoMechanism.redoStep())
       output.toString("UTF-8") should include("Nothing to redo")
     }
     "should do nothing when undo stack is empty" in {
-      val undo = new UndoMechanism()
+      val undo = History.empty()
       undo.undoStep()
     }
     "should handle failed redo" in {
-      val undo = new UndoMechanism()
+      val undo = History.empty()
       var count = 0
 
       val command = new Command[Unit] {
@@ -92,4 +91,3 @@ class UndoMechanismSpec extends AnyWordSpec with Matchers {
 
     }
   }
-
